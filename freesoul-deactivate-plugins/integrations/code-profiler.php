@@ -22,12 +22,27 @@ add_action( 'plugins_loaded', function() {
 	);
 } );
 
-add_action( 'fdp_pro_loaded', function() {
-	if( defined( 'FDP_PRO_ACTIVE' ) && FDP_PRO_ACTIVE ) {
+/**
+ * Register Code Profiler row actions.
+ * Handles both load orders: Free-before-Pro (hook fdp_pro_loaded)
+ * and Pro-before-Free (FDP_PRO_ACTIVE already defined / action already fired).
+ */
+$eos_dp_register_code_profiler_actions = static function() {
+	if ( ! defined( 'FDP_PRO_ACTIVE' ) || ! FDP_PRO_ACTIVE ) {
+		return;
+	}
+	if ( ! has_action( 'eos_dp_action_buttons', 'eos_dp_code_profiler_action_button' ) ) {
 		add_action( 'eos_dp_action_buttons', 'eos_dp_code_profiler_action_button', 20 );
+	}
+	if ( ! has_action( 'fdp_after_admin_footer_removed', 'eos_dp_code_profiler_inline_assets' ) ) {
 		add_action( 'fdp_after_admin_footer_removed', 'eos_dp_code_profiler_inline_assets' );
 	}
-} );
+};
+if ( did_action( 'fdp_pro_loaded' ) || ( defined( 'FDP_PRO_ACTIVE' ) && FDP_PRO_ACTIVE ) ) {
+	$eos_dp_register_code_profiler_actions();
+} else {
+	add_action( 'fdp_pro_loaded', $eos_dp_register_code_profiler_actions );
+}
 
 function eos_dp_code_profiler_action_button() {
 	if ( ! current_user_can( 'activate_plugins' ) ) {

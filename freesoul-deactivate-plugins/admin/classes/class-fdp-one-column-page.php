@@ -62,7 +62,7 @@ class Eos_Fdp_One_Column_Page extends Eos_Fdp_Plugins_Manager_Page {
 		?>
 		<section id="<?php echo esc_attr( $this->section_id ); ?>" class="fdp-one-col-sec <?php echo esc_attr( apply_filters( 'fdp_section_class_name', 'eos-dp-section' ) ); ?>" data-section="<?php echo esc_attr( $page_slug ); ?>">
 		<div id="eos-dp-wrp">
-			<table id="eos-dp-setts"<?php echo $this->active ? '' : 'class="fdp-opposite-activation"'; ?>>
+			<table id="eos-dp-setts"<?php echo $this->active ? '' : ' class="fdp-opposite-activation"'; ?>>
 			<?php $this->tableBody( $page_slug ); ?>
 			</table>
 		</div>

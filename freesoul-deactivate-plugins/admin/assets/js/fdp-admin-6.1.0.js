@@ -635,20 +635,24 @@ jQuery(document).ready(function(e) {
         !1
     }),
     e("#fdp-select-all-single-post").on("click", function(s) {
-        window.fdp_bulk_selection = !0,
+        window.fdp_bulk_selection = !0;
+        var t = e("#eos-dp-setts").hasClass("fdp-opposite-activation");
         e(".eos-dp-td-chk-wrp input").each(function() {
-            var s = e(this);
-            s.attr("checked", !1).trigger("click"),
-            s.closest("td").addClass("eos-dp-active")
+            var s = e(this)
+              , o = s.closest("td");
+            s.prop("checked", !1),
+            t ? o.removeClass("eos-dp-active").addClass("d") : o.addClass("eos-dp-active").removeClass("d")
         }),
         window.fdp_bulk_selection = !1
     }),
     e("#fdp-unselect-all-single-post").on("click", function(s) {
-        window.fdp_bulk_selection = !0,
+        window.fdp_bulk_selection = !0;
+        var t = e("#eos-dp-setts").hasClass("fdp-opposite-activation");
         e(".eos-dp-td-chk-wrp input").each(function() {
-            var s = e(this);
-            s.attr("checked", !0).trigger("click"),
-            s.closest("td").removeClass("eos-dp-active")
+            var s = e(this)
+              , o = s.closest("td");
+            s.prop("checked", !0),
+            t ? o.addClass("eos-dp-active").removeClass("d") : o.removeClass("eos-dp-active").addClass("d")
         }),
         window.fdp_bulk_selection = !1
     }),
