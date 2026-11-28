@@ -24,7 +24,7 @@ class FDP_Submenu_Item {
 			$capability = current_user_can( 'fdp_plugins_viewer' ) ? 'read' : 'activate_plugins';
 		}
 		$this->capability = apply_filters( 'eos_dp_settings_capability', $capability );
-		$this->callback   = isset( $_GET['page'] ) && $fdp_subitem_slug === sanitize_text_field( $_GET['page'] ) ? $callback : '__return_false';
+		$this->callback   = isset( $_GET['page'] ) && $fdp_subitem_slug === sanitize_text_field( wp_unslash( $_GET['page'] ) ) ? $callback : '__return_false';
 		add_filter(
 			'fdp_pages',
 			function( $arr ) {

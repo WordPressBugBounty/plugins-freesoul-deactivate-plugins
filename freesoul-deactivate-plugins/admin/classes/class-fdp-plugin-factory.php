@@ -42,7 +42,7 @@ class FDP_Plugin_Factory extends Eos_Fdp_Plugins_Manager_Page {
 		wp_nonce_field( 'fdp_create_plugin', 'fdp_create_plugin' );
 		?>
 		<section id="fdp-create-plugin-wrp">
-			<?php if( ! is_writable( WP_PLUGIN_DIR ) ) { ?>
+			<?php if ( ! eos_dp_is_writable( WP_PLUGIN_DIR ) ) { ?>
 			<div class="eos-dp-notice notice notice-warning" style="padding:10px;font-size:20px"><?php esc_html_e( 'It looks like you do not have write permissions for the plugins folder. New plugins cannot be created until the plugins folder is writable.', 'freesoul-deactivate-plugins' ); ?></div>
 			<?php } ?>
 			<h2><?php esc_html_e( 'Create custom plugin', 'freesoul-deactivate-plugins' ); ?></h2>
@@ -111,7 +111,7 @@ class FDP_Plugin_Factory extends Eos_Fdp_Plugins_Manager_Page {
 		if ( current_user_can( 'activate_plugins' ) ) {
 		?>
 		<div id="fdp-create-plugins-instructions">
-			<p style="margin-top:32px"><span id="fdp-create-plugin" class="button<?php echo  ! is_writable( WP_PLUGIN_DIR ) ? ' eos-no-events' : ''; ?>"><span class="dashicons dashicons-admin-plugins" style="margin:4px 0"></span><?php esc_html_e( 'Create plugin', 'freesoul-deactivate-plugins' ); ?></span></p>
+			<p style="margin-top:32px"><span id="fdp-create-plugin" class="button<?php echo ! eos_dp_is_writable( WP_PLUGIN_DIR ) ? ' eos-no-events' : ''; ?>"><span class="dashicons dashicons-admin-plugins" style="margin:4px 0"></span><?php esc_html_e( 'Create plugin', 'freesoul-deactivate-plugins' ); ?></span></p>
 			<p><?php esc_html_e( 'When you click the button, FDP will create an empty new plugin for your custom code.', 'freesoul-deactivate-plugins' ); ?></p>
 			<p><?php esc_html_e( 'You will need to activate the new plugin as you do for other plugins.', 'freesoul-deactivate-plugins' ); ?></p>
 		</div>

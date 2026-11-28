@@ -27,7 +27,7 @@ if ( $taxs && is_array( $taxs ) ) {
 				if ( in_array( $term_post_type, $post_types ) ) {
 					$show           = true;
 					$postTypeObj    = get_post_type_object( $term_post_type );
-					$labels         = $postTypeObj ? get_post_type_labels( $postTypeObj ) : false;
+					$labels         = $postTypeObj ? $postTypeObj->labels : false;
 					$labels_names[] = $labels && isset( $labels->name ) ? $labels->name : $term_post_type;
 				}
 			}

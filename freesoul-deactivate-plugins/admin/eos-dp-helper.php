@@ -299,7 +299,7 @@ function eos_dp_display_admin_notice( $name, $title, $msg, $type, $after_notice 
 	document.getElementById('fdp-notifications-count').innerText = <?php echo absint( $counter ); ?>;
 	<?php
 	if( isset( $_GET['open-notification'] ) && sanitize_text_field( wp_unslash( $_GET['open-notification'] ) ) === esc_attr( sanitize_text_field( wp_unslash( $_GET['open-notification'] ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- No nonce needed here.
-		echo 'document.getElementById("' . esc_attr( $_GET['open-notification'] ) . '").className=document.getElementById("' . esc_js( esc_attr( $_GET['open-notification'] ) ) . '").className.replace("eos-hidden","eos-auto-shown");'; // phpcs:ignore WordPress.Security.NonceVerification -- No nonce needed here.
+		echo 'document.getElementById("' . esc_attr( wp_unslash( $_GET['open-notification'] ) ) . '").className=document.getElementById("' . esc_js( esc_attr( wp_unslash( $_GET['open-notification'] ) ) ) . '").className.replace("eos-hidden","eos-auto-shown");'; // phpcs:ignore WordPress.Security.NonceVerification -- No nonce needed here.
 	}
 	?>	
 	</script>
@@ -342,7 +342,6 @@ function eos_dp_options_page() {
 	$menu_pages = apply_filters( 'fdp_menu_pages', array(
 		array( 'eos_dp_menu', __( 'Experiments', 'freesoul-deactivate-plugins' ), __( 'Experiments', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_experiments', 'eos_dp_experiments_callback', 250 ),
 		array( 'eos_dp_menu', __( 'Help', 'freesoul-deactivate-plugins' ), __( 'Help', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_help', 'eos_dp_help_callback', 250 ),
-		array( 'eos_dp_menu', __( 'Add-ons', 'freesoul-deactivate-plugins' ), __( 'Add-ons', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_addons', 'eos_dp_addons_callback', 250 ),
 		array( 'fdp_hidden_menu', __( 'Deactivate by post type', 'freesoul-deactivate-plugins' ), __( 'Post Types', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_by_post_type', 'eos_dp_by_post_type_callback', 20 ),
 		array( 'fdp_hidden_menu', __( 'Deactivate by Archive', 'freesoul-deactivate-plugins' ), __( 'Archives', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_by_archive', 'eos_dp_by_archive_callback', 30 ),
 		array( 'fdp_hidden_menu', __( 'Deactivate by Term Archive', 'freesoul-deactivate-plugins' ), __( 'Term Archives', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_by_term_archive', 'eos_dp_by_term_archive_callback', 40 ),
@@ -787,7 +786,6 @@ function eos_dp_is_fdp_page() {
 				'eos_dp_favorite_plugins',
 				'eos_dp_firing_order',
 				'eos_dp_help',
-				'eos_dp_addons',
 				'eos_dp_hooks',
 				'eos_dp_reset_settings',
 				'eos_dp_integration',
@@ -833,7 +831,7 @@ function eos_dp_current_fdp_page() {
 	if ( ! eos_dp_is_fdp_page() ) {
 		return false;
 	}
-	return sanitize_key( $_GET['page'] ); // @codingStandardsIgnoreLine. Var already checked before calling the function.
+	return sanitize_key( wp_unslash( $_GET['page'] ) ); // @codingStandardsIgnoreLine. Var already checked before calling the function.
 }
 
 // Returns option as array.
@@ -968,14 +966,23 @@ function eos_dp_get_multiple_metadata( $meta_key, $ids ) {
 	}
 	global $wpdb;
 	if ( is_array( $ids ) ) {
-		$ids = implode( ',', array_map( 'absint', $ids ) );
+		$ids = array_map( 'absint', $ids );
 	} elseif ( is_string( $ids ) ) {
-		$ids = implode( ',', array_map( 'absint', explode( ',', $ids ) ) );
+		$ids = array_map( 'absint', explode( ',', $ids ) );
+	} else {
+		return false;
 	}
-	$ids      = esc_sql( $ids );
-	$meta_key = esc_sql( $meta_key );
-	$sql      = "SELECT post_id,meta_value FROM $wpdb->postmeta WHERE post_id IN ($ids) AND meta_key='$meta_key';";
-	return $wpdb->get_results( $sql, OBJECT ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Values are escaped before they are used.
+	$ids = array_values( array_filter( $ids ) );
+	if ( empty( $ids ) ) {
+		return false;
+	}
+	return $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT post_id,meta_value FROM {$wpdb->postmeta} WHERE post_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND meta_key=%s',
+			array_merge( $ids, array( $meta_key ) )
+		),
+		OBJECT
+	);
 }
 
 // Returns the plugin name by its path.
@@ -1190,27 +1197,20 @@ function eos_dp_update_fdp_cache( $slug, $html, $delete = false ) {
 
 // Delete options folder.
 function eos_dp_delete_folder( $dirPath ) {
-	if ( is_dir( $dirPath ) ) {
-		$files = array();
-		$n     = 1;
-		do {
-			$files_n = glob( $dirPath . implode( '', array_fill( 0, $n, '/*' ) ) );
-			if ( ! empty( $files_n ) ) {
-				$files[ $n - 1 ] = $files_n;
-			}
-			++$n;
-		} while ( ! empty( $files_n ) );
-		$files = array_reverse( $files );
-		foreach ( $files as $k => $values ) {
-			foreach ( $values as $value ) {
-				if ( is_dir( $value ) ) {
-					rmdir( $value );
-				} else {
-					wp_delete_file( $value );
-				}
-			}
+	if ( ! is_dir( $dirPath ) ) {
+		return;
+	}
+	$wp_filesystem = function_exists( 'eos_dp_get_wp_filesystem' ) ? eos_dp_get_wp_filesystem() : false;
+	if ( ! $wp_filesystem ) {
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
-		rmdir( $dirPath );
+		if ( WP_Filesystem() ) {
+			global $wp_filesystem;
+		}
+	}
+	if ( $wp_filesystem ) {
+		$wp_filesystem->rmdir( $dirPath, true );
 	}
 }
 
@@ -1220,11 +1220,44 @@ function eos_dp_get_current_page_url() {
 		$url  = isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https://' : 'http://';
 		$url .= sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) . sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) );
 		if ( isset( $_SERVER['QUERY_STRING'] ) ) {
-			$url .= '?' . sanitize_text_field( $_SERVER['QUERY_STRING'] );
+			$url .= '?' . sanitize_text_field( wp_unslash( $_SERVER['QUERY_STRING'] ) );
 		}
 		return esc_url( $url );
 	}
 	return false;
+}
+
+/**
+ * Whether a URL targets this site (home or site host), for preview/SSRF hardening.
+ *
+ * Relative paths (no host) are treated as same-site. Only http/https are allowed.
+ *
+ * @param string $url URL to validate.
+ * @return bool
+ */
+function eos_dp_is_same_site_url( $url ) {
+	if ( empty( $url ) || ! is_string( $url ) ) {
+		return false;
+	}
+	$parsed = wp_parse_url( $url );
+	if ( false === $parsed || ! is_array( $parsed ) ) {
+		return false;
+	}
+	if ( ! empty( $parsed['scheme'] ) && ! in_array( strtolower( $parsed['scheme'] ), array( 'http', 'https' ), true ) ) {
+		return false;
+	}
+	if ( empty( $parsed['host'] ) ) {
+		return isset( $parsed['path'] ) && is_string( $parsed['path'] ) && '/' === substr( $parsed['path'], 0, 1 );
+	}
+	$url_host = strtolower( $parsed['host'] );
+	$allowed  = array();
+	foreach ( array( home_url(), site_url() ) as $base ) {
+		$host = wp_parse_url( $base, PHP_URL_HOST );
+		if ( $host ) {
+			$allowed[] = strtolower( $host );
+		}
+	}
+	return in_array( $url_host, array_unique( $allowed ), true );
 }
 
 // User headers.
@@ -1236,8 +1269,9 @@ function eos_dp_user_headers( $args, $admin = true ) {
 		}
 	}
 	$headers = false;
-	if ( isset( $_POST['headers'] ) && ! empty( $_POST['headers'] ) ) {
-		$headers = json_decode( sanitize_text_field( stripslashes( $_POST['headers'] ) ), true ); //@codingStandardsIgnoreLine.
+	// Only privileged users may supply request headers (prevents header injection via AJAX).
+	if ( current_user_can( 'activate_plugins' ) && isset( $_POST['headers'] ) && ! empty( $_POST['headers'] ) ) {
+		$headers = json_decode( sanitize_text_field( stripslashes( wp_unslash( $_POST['headers'] ) ) ), true ); //@codingStandardsIgnoreLine.
 		// Sanitization applied after stripslashes.
 	}
 	if ( $headers ) {
@@ -1245,7 +1279,7 @@ function eos_dp_user_headers( $args, $admin = true ) {
 	} else {
 		if ( isset( $_SERVER['HTTP_AUTHORIZATION'] ) && ! empty( $_SERVER['HTTP_AUTHORIZATION'] ) ) {
 			$args['headers'] = array(
-				'Authorization' => sanitize_text_field( $_SERVER['HTTP_AUTHORIZATION'] ),
+				'Authorization' => sanitize_text_field( wp_unslash( $_SERVER['HTTP_AUTHORIZATION'] ) ),
 			);
 		} elseif ( isset( $_SERVER['PHP_AUTH_USER'] ) && isset( $_SERVER['PHP_AUTH_PW'] ) && ! empty( $_SERVER['PHP_AUTH_USER'] ) ) {
 			$credentials     = base64_encode( $_SERVER['PHP_AUTH_USER'] . ':' . $_SERVER['PHP_AUTH_PW'] ); //@codingStandardsIgnoreLine.

@@ -7,10 +7,13 @@
  * Author URI: https://josemortellaro.com
  * Domain Path: /languages/
  * Text Domain: freesoul-deactivate-plugins
+ * Requires at least: 4.9
  * Requires PHP: 7.4
  * Requires CP:  1.4
  * Premium URI:  https://freesoul-deactivate-plugins.com/
- * Version: 2.8.0
+ * Version: 2.8.3
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
  * @package Freesoul Deactivate Plugins
  */
@@ -39,7 +42,7 @@ if( defined( 'FDP_STANDARD_DISABLED' ) && FDP_STANDARD_DISABLED ) {
 }
 
 // Definitions.
-define( 'EOS_DP_VERSION', '2.8.0' );
+define( 'EOS_DP_VERSION', '2.8.3' );
 define( 'FDP_PLUGIN_FILE', __FILE__ );
 define( 'EOS_DP_PLUGIN_DIR', untrailingslashit( dirname( __FILE__ ) ) );
 define( 'EOS_DP_PLUGIN_URL', untrailingslashit( plugins_url( '', __FILE__ ) ) );

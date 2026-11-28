@@ -55,28 +55,13 @@ remove_role( 'fdp_plugins_viewer' );
 $upload_dirs = wp_upload_dir();
 $dirPath     = $upload_dirs['basedir'] . '/FDP/fdp-single-options';
 if ( is_dir( $dirPath ) ) {
-	$files = array();
-	$n     = 1;
-	do {
-		$files_n = glob( $dirPath . implode( '', array_fill( 0, $n, '/*' ) ) );
-		if ( ! empty( $files_n ) ) {
-			$files[ $n - 1 ] = $files_n;
-		}
-		++$n;
-	} while ( ! empty( $files_n ) );
-	$files = array_reverse( $files );
-	foreach ( $files as $k => $values ) {
-		foreach ( $values as $value ) {
-			if ( is_dir( $value ) ) {
-				rmdir( $value );
-			} else {
-				if ( file_exists( $value ) ) {
-					wp_delete_file( $value );
-				}
-			}
-		}
+	if ( ! function_exists( 'WP_Filesystem' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
 	}
-	rmdir( $dirPath );
+	if ( WP_Filesystem() ) {
+		global $wp_filesystem;
+		$wp_filesystem->rmdir( $dirPath, true );
+	}
 }
 delete_metadata( 'user', 0, 'fdp_toplevel_admin_menu', '', true );
 delete_metadata( 'user', 0, 'fdp_admin_notices', '', true );

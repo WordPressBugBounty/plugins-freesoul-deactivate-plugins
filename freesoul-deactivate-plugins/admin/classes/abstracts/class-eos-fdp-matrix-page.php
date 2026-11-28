@@ -70,7 +70,7 @@ abstract class Eos_Fdp_Matrix_Page extends Eos_Fdp_Plugins_Manager_Page {
 	  <tr id="eos-dp-table-head">
 		  <th class="fdp-legend" style="vertical-align:bottom;border-style:none;text-align:initial;padding-left:20px;margin-left:-20px">
 			<?php do_action( 'fdp_table_head_first_col' ); ?>
-			<?php if( isset( $_GET['page'] ) ) do_action( 'fdp_table_head_first_col_' . esc_attr( sanitize_text_field( $_GET['page'] ) ) ); ?>
+			<?php if( isset( $_GET['page'] ) ) do_action( 'fdp_table_head_first_col_' . esc_attr( sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) ); ?>
 			<?php $this->legend(); ?>
 		<div>
 		  <input class="fdp-resize-col" type="range" min="0" max="700" value="354">

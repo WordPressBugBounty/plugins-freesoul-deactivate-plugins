@@ -446,8 +446,8 @@ function fdp_emulate_woocommerce_mini_cart() {
                             $total_price += ($price * $qty);
 
                             $cart_items_html .= '<li style="display: flex; justify-content: space-between; gap: 20px; padding: 8px 0; border-bottom: 1px solid #eee;">';
-                            $cart_items_html .= '<span style="font-size:13px;">' . esc_html($product_title) . ' <strong>x' . $qty . '</strong></span>';
-                            $cart_items_html .= '<span style="font-size:13px; font-weight:bold;">' . number_format($price * $qty, 2) . '€</span>';
+                            $cart_items_html .= '<span style="font-size:13px;">' . esc_html( $product_title ) . ' <strong>x' . esc_html( (string) $qty ) . '</strong></span>';
+                            $cart_items_html .= '<span style="font-size:13px; font-weight:bold;">' . esc_html( number_format( (float) $price * $qty, 2 ) ) . '€</span>';
                             $cart_items_html .= '</li>';
                         }
                     }
@@ -476,17 +476,26 @@ function fdp_emulate_woocommerce_mini_cart() {
         .badge { background: #e21; color: #fff; border-radius: 50%; padding: 2px 6px; font-size: 11px; }
     </style>
     <div class="fdp-mini-cart">
-        <a href="<?php echo get_permalink(get_option('woocommerce_cart_page_id')); ?>" class="fdp-cart-link">
+        <a href="<?php echo esc_url( get_permalink( get_option( 'woocommerce_cart_page_id' ) ) ); ?>" class="fdp-cart-link">
             <span style="font-size: 20px;">🛒</span>
             <?php if ( $total_count > 0 ) : ?>
-                <span class="badge"><?php echo $total_count; ?></span>
+                <span class="badge"><?php echo esc_html( $total_count ); ?></span>
             <?php endif; ?>
         </a>
         
         <div class="fdp-cart-dropdown">
             <?php if ( $total_count > 0 ) : ?>
-                <ul><?php echo $cart_items_html; ?></ul>
-                <div class="fdp-total">Total: <?php echo number_format($total_price, 2); ?> €</div>
+                <ul><?php
+				echo wp_kses(
+					$cart_items_html,
+					array(
+						'li'     => array( 'style' => true ),
+						'span'   => array( 'style' => true ),
+						'strong' => array(),
+					)
+				);
+				?></ul>
+                <div class="fdp-total">Total: <?php echo esc_html( number_format( (float) $total_price, 2 ) ); ?> €</div>
 				<div class="fdp-buttons-container">
                     <a href="<?php echo esc_url($cart_url); ?>" class="fdp-btn button btn fdp-btn-view-cart">View Cart</a>
                     <a href="<?php echo esc_url($checkout_url); ?>" class="fdp-btn button btnfdp-btn-checkout">Checkout</a>
@@ -548,6 +557,28 @@ add_action('wp_ajax_nopriv_fdp_woo_ajax_update_mini_cart', 'fdp_ajax_update_mini
 * AJAX Update Mini Cart
 */
 function fdp_ajax_update_mini_cart() {
-    echo fdp_emulate_woocommerce_mini_cart();
-    wp_die();
+	$allowed_html = array(
+		'style'  => array(),
+		'script' => array( 'type' => true ),
+		'div'    => array(
+			'class' => true,
+			'id'    => true,
+			'style' => true,
+		),
+		'a'      => array(
+			'href'  => true,
+			'class' => true,
+			'style' => true,
+		),
+		'span'   => array(
+			'class' => true,
+			'style' => true,
+		),
+		'ul'     => array(),
+		'li'     => array( 'style' => true ),
+		'p'      => array( 'style' => true ),
+		'strong' => array(),
+	);
+	echo wp_kses( fdp_emulate_woocommerce_mini_cart(), $allowed_html );
+	wp_die();
 }

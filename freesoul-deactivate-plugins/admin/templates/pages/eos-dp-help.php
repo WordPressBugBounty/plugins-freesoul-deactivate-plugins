@@ -18,7 +18,7 @@ function eos_dp_help_callback() {
 	eos_dp_alert_plain_permalink();
 	eos_dp_navigation();
 	$dir = is_rtl() ? 'left' : 'right';
-	$tab = isset( $_GET['tab'] ) ? str_replace( '-', '_', sanitize_text_field( $_GET['tab'] ) ) : 'home';
+	$tab = isset( $_GET['tab'] ) ? str_replace( '-', '_', sanitize_text_field( wp_unslash( $_GET['tab'] ) ) ) : 'home';
 	if ( function_exists( 'eos_dp_help_' . sanitize_key( $tab ) . '_section' ) ) {
 		call_user_func( 'eos_dp_help_' . sanitize_key( $tab ) . '_section' );
 	}

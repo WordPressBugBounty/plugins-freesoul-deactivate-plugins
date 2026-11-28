@@ -1,10 +1,10 @@
-=== Freesoul Deactivate Plugins - Disable plugins on individual WordPress pages ===
+=== Freesoul Deactivate Plugins ===
 
 Contributors:      giuse
-Requires at least: 4.6
+Requires at least: 4.9
 Tested up to: 7.1
 Requires PHP:      7.4
-Stable tag:        2.8.0
+Stable tag:        2.8.3
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Tags:              cleanup, speed optimization, performance, debugging, dequeue
@@ -220,11 +220,8 @@ Info LLM page:
 
 == Changelog ==
 
-= 2.8.0 =
-* Fixed: REST API requests authenticated with an application password were treated as logged out. The current user is no longer resolved before WordPress recognizes the request as REST, so a valid application password authenticates and an unknown username returns invalid_username.
-* Fixed: A term archive is no longer treated as a single post when a post has the same slug. Rewrite rules are checked before applying the single settings.
-* Fixed: WooCommerce Ajax actions not recognized (PRO version).
-* Fixed: Code Profiler action button missing in the row actions when FDP PRO loads before the free version.
+= 2.8.3 =
+* Fixed: Fatal error when generating the preview unique ID before WordPress loads pluggable functions (restored mt_rand at that early bootstrap point).
 
 *<a href="https://freesoul-deactivate-plugins.com/how-deactivate-plugins-on-specific-pages/change-log/">Complete Change Log</a>
 

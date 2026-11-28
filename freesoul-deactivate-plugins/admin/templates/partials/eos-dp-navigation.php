@@ -139,8 +139,9 @@ function eos_dp_navigation() {
 		$globally_active = array_values( $globally_active );
 	}
 	$active_plugins  = absint( count( $globally_active ) );
-	if ( in_array(
-		$_GET['page'],
+	$current_page    = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
+	if ( $current_page && in_array(
+		$current_page,
 		apply_filters(
 			'fdp_plugin_filter_pages',
 			array(
@@ -160,9 +161,10 @@ function eos_dp_navigation() {
 				'eos_dp_by_plugin',
 				'eos_dp_plugin_conflicts'
 			)
-		)
+		),
+		true
 	) ) {
-		if ( ! in_array( $_GET['page'], array( 'eos_dp_integration' ) ) ) {
+		if ( ! in_array( $current_page, array( 'eos_dp_integration' ), true ) ) {
 			++$active_plugins;
 		}
 		if ( $active_plugins > 20 ) {
@@ -192,7 +194,7 @@ function eos_dp_navigation() {
 						if ( 
 							isset( $globally_active[ $lin - 1 ] ) 
 							&& '' !== $globally_active[ $lin - 1 ] 
-							&& ( ! isset( $_GET['int_plugin'] ) || sanitize_text_field( $_GET['int_plugin'] ) !== dirname( $globally_active[ $lin - 1 ] ) ) 
+							&& ( ! isset( $_GET['int_plugin'] ) || sanitize_text_field( wp_unslash( $_GET['int_plugin'] ) ) !== dirname( $globally_active[ $lin - 1 ] ) ) 
 						) {
 							?>
 						<li><?php 
@@ -208,7 +210,7 @@ function eos_dp_navigation() {
 					<?php
 					$l = $n; }
 				if ( in_array(
-					$_GET['page'],
+					$current_page,
 					apply_filters(
 						'fdp_theme_filter_pages',
 						array(
@@ -219,7 +221,8 @@ function eos_dp_navigation() {
 							'eos_dp_integration',
 							'eos_dp_ajax',
 						)
-					)
+					),
+					true
 				) ) {
 					$tn = 1 + $active_plugins;
 					?>

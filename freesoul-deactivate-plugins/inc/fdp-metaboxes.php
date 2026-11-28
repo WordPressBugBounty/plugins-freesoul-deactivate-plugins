@@ -243,11 +243,14 @@ function eos_dp_meta_box_callback( $post ) {
  * @param object $post The post object.
  */
 function eos_dp_save_meta_box_data( $post_id, $post ) {
+	if ( ! isset( $_POST['eos_dp_meta_boxes_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['eos_dp_meta_boxes_nonce'] ) ), 'eos_dp_meta_boxes' ) ) {
+		return;
+	}
 	if ( ! isset( $_POST['eos_dp_admin_meta'] ) ) {
 		return;
 	}
 	// * Merge user submitted options with fallback defaults.
-	$data = wp_parse_args( $_POST['eos_dp_admin_meta'], array( '_eos_deactive_plugins_key' => '' ) ); //@codingStandardsIgnoreLine.
+	$data = wp_parse_args( wp_unslash( $_POST['eos_dp_admin_meta'] ), array( '_eos_deactive_plugins_key' => '' ) );
 	// * Sanitize in the next cicle.
 	foreach ( (array) $data as $key => $value ) {
 		$data[ sanitize_key( $key ) ] = sanitize_text_field( $value );

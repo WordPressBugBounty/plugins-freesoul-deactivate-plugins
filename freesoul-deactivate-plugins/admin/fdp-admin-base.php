@@ -90,10 +90,19 @@ function eos_dp_on_post_transition_status( $post_id, $action ) {
 	}
 	$path .= '/opts.json';
 	$trashed_path = str_replace( 'opts.json', 'opts-trashed.json', $path );
+	$wp_filesystem = function_exists( 'eos_dp_get_wp_filesystem' ) ? eos_dp_get_wp_filesystem() : false;
+	if ( ! $wp_filesystem ) {
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		if ( WP_Filesystem() ) {
+			global $wp_filesystem;
+		}
+	}
 	if( 'trash' === $action ) {
 		// Transition from untrashed to trashed.
-		if( file_exists( $path ) ) {
-			rename( $path, $trashed_path );
+		if ( $wp_filesystem && $wp_filesystem->exists( $path ) ) {
+			$wp_filesystem->move( $path, $trashed_path, true );
 		}
 		$post_meta = get_post_meta( $post_id,'_eos_deactive_plugins_key',true );
 		if( $post_meta ) update_post_meta( $post_id,'_eos_deactive_plugins_key_trashed', sanitize_text_field( $post_meta ) );
@@ -101,8 +110,8 @@ function eos_dp_on_post_transition_status( $post_id, $action ) {
 	}
 	elseif( 'untrash' === $action ) {
 		// Transition from trashed to untrashed.
-		if( file_exists( $trashed_path ) ) {
-			rename( $trashed_path, $path );
+		if ( $wp_filesystem && $wp_filesystem->exists( $trashed_path ) ) {
+			$wp_filesystem->move( $trashed_path, $path, true );
 		}
 		$post_meta = get_post_meta( $post_id,'_eos_deactive_plugins_key_trashed',true );
 		if( $post_meta ) update_post_meta( $post_id,'_eos_deactive_plugins_key', sanitize_text_field( $post_meta ) );

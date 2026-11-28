@@ -11,7 +11,7 @@ $plugin = EOS_DP_PLUGIN_BASE_NAME;
 define( 'EOS_DP_DOCUMENTATION_URL', 'https://freesoul-deactivate-plugins.com/how-deactivate-plugins-on-specific-pages/' );
 define( 'FDP_STORE_URL', 'https://shop.freesoul-deactivate-plugins.com/' );
 
-if ( isset( $_REQUEST['action'] ) && in_array( sanitize_text_field( $_REQUEST['action'] ), array( 'edit', 'editpost' ) ) ) {
+if ( isset( $_REQUEST['action'] ) && in_array( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ), array( 'edit', 'editpost' ) ) ) {
 	add_action(
 		'admin_init',
 		function() {
@@ -78,7 +78,7 @@ if ( eos_dp_is_fdp_page() ) {
 		add_filter(
 			'nocache_headers',
 			function( $headers ) {
-				$scheme = is_ssl() ? 'https' : parse_url( get_home_url(), PHP_URL_SCHEME );
+				$scheme = is_ssl() ? 'https' : wp_parse_url( get_home_url(), PHP_URL_SCHEME );
 				$domain = str_replace( $scheme . '://', '', get_home_url() );
 				$domain = false !== strpos( $domain, '/' ) ? stristr( $domain, '/', true ) : $domain;
 				// Only scripts from the same domain are allowed.
@@ -121,7 +121,6 @@ if ( eos_dp_is_fdp_page() ) {
 		array( array( 'eos_dp_reset_settings' ), 'pages/eos-dp-reset.php' ),
 		array( array( 'eos_dp_experiments' ), 'pages/eos-dp-experiments.php' ),
 		array( array( 'eos_dp_help' ), 'pages/eos-dp-help.php' ),
-		array( array( 'eos_dp_addons' ), 'pages/eos-dp-addons.php' ),
 		array( array( 'eos_dp_create_plugin' ), 'pages/eos-dp-create-plugin.php' ),
 		array( array( 'eos_dp_favorite_plugins' ), 'pages/eos-dp-favorite-plugins.php' ),
 		array( array( 'eos_dp_roles_manager' ), 'pages/eos-dp-roles-manager.php' ),
@@ -197,16 +196,16 @@ function eos_dp_admin_page_title( $title, $sep ) {
 	) );
 	$label = '';
 	if( isset( $_GET['eos_dp_post_type' ] ) ){
-		$post_type = get_post_type_object( sanitize_text_field( $_GET['eos_dp_post_type' ] ) );
+		$post_type = get_post_type_object( sanitize_text_field( wp_unslash( $_GET['eos_dp_post_type' ] ) ) );
 		if( $post_type ){
 			$label = ' | ' . $post_type->labels->name;
 		}
 	}
 	elseif( isset( $_GET['eos_dp_tax' ] ) && isset( $_GET['tpt'] ) ){
-		$tax = get_taxonomy( sanitize_text_field( $_GET['eos_dp_tax' ] ) );
+		$tax = get_taxonomy( sanitize_text_field( wp_unslash( $_GET['eos_dp_tax' ] ) ) );
 		if( $tax ){
 			$label = ' | ' . $tax->label;
-			$post_type = get_post_type_object( sanitize_text_field( $_GET['tpt' ] ) );
+			$post_type = get_post_type_object( sanitize_text_field( wp_unslash( $_GET['tpt' ] ) ) );
 			if( $post_type ){
 				$label .= ' (' . $post_type->labels->name . ')';
 			}
@@ -214,7 +213,7 @@ function eos_dp_admin_page_title( $title, $sep ) {
 	}
 	if ( isset( $_GET['asset_type'] ) && in_array( $_GET['asset_type'], array_keys( $labels ) ) ) {
 		// translators: %s is the asset type label.
-		$titles['eos_dp_pro_assets'] = sprintf( esc_attr__( 'Assets | %s', 'freesoul-deactivate-plugins' ), esc_html( $labels[ sanitize_text_field( $_GET['asset_type'] ) ] ) );
+		$titles['eos_dp_pro_assets'] = sprintf( esc_attr__( 'Assets | %s', 'freesoul-deactivate-plugins' ), esc_html( $labels[ sanitize_text_field( wp_unslash( $_GET['asset_type'] ) ) ] ) );
 	}
 	if ( isset( $_GET['page'] ) && in_array( $_GET['page'], array_keys( $titles ) ) ) {
 		if ( isset( $_GET['eos_dp_home'] ) && 'true' === $_GET['eos_dp_home'] ) {
@@ -222,9 +221,9 @@ function eos_dp_admin_page_title( $title, $sep ) {
 		}
 		if ( isset( $_GET['tab'] ) ) {
 			// translators: %1$s is the page title, %2$s is the tab title.
-			return '&#128268; ' . esc_html( sprintf( esc_attr__( '%1$s | %2$s', 'freesoul-deactivate-plugins' ), $titles[ sanitize_text_field( $_GET['page'] ) ], $titles[ sanitize_text_field( $_GET['tab'] ) ] ) . apply_filters( 'fdp_after_admin_title', $label ) );
+			return '&#128268; ' . esc_html( sprintf( esc_attr__( '%1$s | %2$s', 'freesoul-deactivate-plugins' ), $titles[ sanitize_text_field( wp_unslash( $_GET['page'] ) ) ], $titles[ sanitize_text_field( wp_unslash( $_GET['tab'] ) ) ] ) . apply_filters( 'fdp_after_admin_title', $label ) );
 		}
-		return '&#128268; ' . esc_html( $titles[ sanitize_text_field( $_GET['page'] ) ] . apply_filters( 'fdp_after_admin_title', $label ) );
+		return '&#128268; ' . esc_html( $titles[ sanitize_text_field( wp_unslash( $_GET['page'] ) ) ] . apply_filters( 'fdp_after_admin_title', $label ) );
 	}
 	if ( isset( $_GET['eos_dp_info'] ) && 'true' == $_GET['eos_dp_info'] ) {
 		if ( isset( $_GET['plugin'] ) ) {
@@ -299,7 +298,7 @@ add_filter( 'admin_body_class', 'eos_dp_admin_body_class' );
 function eos_dp_admin_body_class( $classes ) {
 	if ( isset( $_GET['page'] ) && eos_dp_is_fdp_page() || isset( $_GET['fdp_add_favorites'] ) || ( isset( $_GET['page'] ) && 'eos_dp_code_browser' === $_GET['page'] ) ) {
 		global $fdp_plugins_count;
-		$classes .= isset( $_GET['page'] ) ? ' eos-dp-' . esc_attr( sanitize_text_field( $_GET['page'] ) ) : '';
+		$classes .= isset( $_GET['page'] ) ? ' eos-dp-' . esc_attr( sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) : '';
 		$classes .= ' fdp';
 		$classes .= defined( 'EOS_DP_PRO_VERSION' ) ? ' fdp-pro fdp-pro-' . esc_attr( str_replace( '.', '-', EOS_DP_PRO_VERSION ) ) : ' fdp-free fdp-free-' . esc_attr( str_replace( '.', '-', EOS_DP_VERSION ) );
 		if ( isset( $_GET['eos_dp_home'] ) && 'true' === $_GET['eos_dp_home'] ) {
@@ -319,7 +318,7 @@ function eos_dp_admin_body_class( $classes ) {
 		} else {
 			$classes .= ' eos-dp-less-than-15-plugins';
 		}
-		$classes .= isset( $_GET['page'] ) ? ' fdp-' . esc_attr( sanitize_text_field( $_GET['page'] ) ) : '';
+		$classes .= isset( $_GET['page'] ) ? ' fdp-' . esc_attr( sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) : '';
 		if ( isset( $_GET['page'] ) && in_array( $_GET['page'], array( 'eos_dp_one_place', 'eos_dp_browser', 'eos_dp_mobile', 'eos_dp_desktop', 'eos_dp_search' ) ) ) {
 			$classes .= ' fdp-one-column';
 		}
@@ -382,7 +381,7 @@ function eos_dp_bulk_action_handler( $redirect, $action, $ids ) {
 			),
 			admin_url( 'admin.php?page=eos_dp_menu' )
 		);
-		wp_redirect( $redirect );
+		wp_safe_redirect( $redirect );
 		exit;
 	}
 	return $redirect;
@@ -436,7 +435,7 @@ function eos_dp_remove_menu_items() {
 		remove_menu_page( 'plugins.php' );
 		remove_menu_page( 'options-general.php' );
 		if ( ( isset( $GLOBALS['pagenow'] ) && 'plugins.php' === $GLOBALS['pagenow'] ) || ( isset( $_GET['page'] ) && 'eos_dp_create_plugin' === $_GET['page'] ) ) {
-			wp_redirect( admin_url( 'admin.php?page=eos_dp_by_post_type' ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=eos_dp_by_post_type' ) );
 			exit;
 		}
 	}
@@ -453,7 +452,7 @@ if ( isset( $_GET['page'] ) && 'eos_dp_firing_order' === $_GET['page'] ) {
 	// Inline style for the firing order page.
 	add_action( 'admin_head', 'eos_dp_firing_order_inline' );
 }
-if ( isset( $_GET['page'] ) && false !== strpos( sanitize_text_field( $_GET['page'] ), 'eos_dp_' ) || ( isset( $_GET['fdp_add_favorites'] ) ) ) {
+if ( isset( $_GET['page'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_GET['page'] ) ), 'eos_dp_' ) || ( isset( $_GET['fdp_add_favorites'] ) ) ) {
 	// Clean FDP backend pages and add inline style.
 	add_action(
 		'admin_print_scripts',
@@ -863,8 +862,8 @@ add_action(
 	'admin_init',
 	function() {
 		if ( isset( $_REQUEST['fdp_query_menu'] ) && 'true' === $_REQUEST['fdp_query_menu'] && isset( $_REQUEST['nonce'] ) && isset( $_REQUEST['id'] ) ) {
-			$transient_nonce = get_site_transient( 'fdp_query_menu_nonce_' . sanitize_text_field( $_REQUEST['id'] ) );
-			if ( $transient_nonce && sanitize_text_field( $transient_nonce ) === sanitize_text_field( $_REQUEST['nonce'] ) ) {
+			$transient_nonce = get_site_transient( 'fdp_query_menu_nonce_' . sanitize_text_field( wp_unslash( $_REQUEST['id'] ) ) );
+			if ( $transient_nonce && sanitize_text_field( $transient_nonce ) === sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) ) {
 				global $menu,$submenu,$eos_dp_paths,$admin_page_hooks;
 				$parent_plugin_pages = array();
 				foreach ( $submenu as $parent_page => $arr ) {
@@ -883,7 +882,7 @@ add_action(
 						'parent_plugin_pages' => $parent_plugin_pages,
 					)
 				);
-				delete_site_transient( 'fdp_query_menu_nonce_' . sanitize_text_field( $_REQUEST['id'] ) );
+				delete_site_transient( 'fdp_query_menu_nonce_' . sanitize_text_field( wp_unslash( $_REQUEST['id'] ) ) );
 				die();
 				exit;
 			}
@@ -1131,7 +1130,7 @@ add_action(
 add_action(
 	'admin_page_access_denied',
 	function() {
-		if( isset( $_GET['page'] ) && false !== strpos( sanitize_text_field( $_GET['page'] ), 'eos_dp_' ) ) {
+		if( isset( $_GET['page'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_GET['page'] ) ), 'eos_dp_' ) ) {
 			$die  = '<p>' . esc_html__( 'Sorry, you are not allowed to access this page.', 'freesoul-deactivate-plugins' ) . '</p>';
 			if( defined( 'EOS_DP_PRO_FDP_MIN_VERSION' ) && version_compare( EOS_DP_PRO_FDP_MIN_VERSION, EOS_DP_MU_VERSION ) > 0 ){
 				$die .= '<p>' . esc_html__( 'Please, update Freesoul Deactivate Plugins to the latest version.', 'freesoul-deactivate-plugins' ) . '</p>';
@@ -1214,7 +1213,7 @@ add_action( 'personal_options_update', 'eos_dp_save_user_preferences' );
 add_action( 'edit_user_profile_update', 'eos_dp_save_user_preferences' );
 // Save FDP user preferences.
 function eos_dp_save_user_preferences( $user_id ) {
-	if ( ! isset( $_POST['fdp_user_preferences'] ) || ! current_user_can( 'edit_user', $user_id ) || ! wp_verify_nonce( sanitize_text_field( $_POST['fdp_user_preferences'] ), 'fdp_user_preferences' ) ) {
+	if ( ! isset( $_POST['fdp_user_preferences'] ) || ! current_user_can( 'edit_user', $user_id ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['fdp_user_preferences'] ) ), 'fdp_user_preferences' ) ) {
 		 return;
 	}
 	$fdp_admin_menu = isset( $_POST['fdp_admin_menu'] ) && 'true' === $_POST['fdp_admin_menu'] ? 'true' : 'false';
@@ -1263,7 +1262,7 @@ add_action(
 add_action(
 	'admin_init',
 	function() {
-		if ( isset( $_GET['clear-fdp-cache'] ) && wp_verify_nonce( sanitize_text_field( $_GET['clear-fdp-cache'] ), 'fdp_clear_cache' ) ) {
+		if ( isset( $_GET['clear-fdp-cache'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['clear-fdp-cache'] ) ), 'fdp_clear_cache' ) ) {
 			if( function_exists( 'eos_dp_update_fdp_cache' ) ) {
 				eos_dp_update_fdp_cache( 'nav', '', true );
 			}
@@ -1288,7 +1287,7 @@ add_action( 'admin_notices', function() {
 add_action(
 	'admin_bar_menu',
 	function( $wp_admin_bar ) {
-		if ( isset( $_GET['page'] ) && false !== strpos( sanitize_text_field( $_GET['page'] ), 'eos_dp_' ) ) {
+		if ( isset( $_GET['page'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_GET['page'] ) ), 'eos_dp_' ) ) {
 			$nonce = wp_create_nonce( 'fdp_clear_cache' );
 			$url   = admin_url( 'admin.php' );
 			foreach ( $_GET as $k => $v ) {
@@ -1308,7 +1307,7 @@ add_action(
 add_action( 'plugins_loaded', 'eos_dp_redirect_to_fdp_page' );
 // Redirects to settings page if it's an FDP page.
 function eos_dp_redirect_to_fdp_page() {
-	if ( eos_dp_is_fdp_page() && isset( $_SERVER['REQUEST_URI'] ) && false !== strpos( sanitize_text_field( $_SERVER['REQUEST_URI'] ), '/wp-admin/plugins.php' ) ) {
+	if ( eos_dp_is_fdp_page() && isset( $_SERVER['REQUEST_URI'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), '/wp-admin/plugins.php' ) ) {
 		wp_safe_redirect( esc_url( add_query_arg( $_GET, admin_url( 'admin.php' ) ) ) );
 	}
 }

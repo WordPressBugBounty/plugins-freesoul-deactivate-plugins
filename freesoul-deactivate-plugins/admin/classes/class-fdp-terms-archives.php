@@ -27,7 +27,7 @@ class FDP_Terms_Archives_Page extends Eos_Fdp_Matrix_Page {
 		$this->skip_db             = ( isset( $opts['skip_db_for_archives'] ) && 'true' === $opts['skip_db_for_archives'] ) || ( defined( 'FDP_SKIP_DB_FOR_ARCHIVES' ) && FDP_SKIP_DB_FOR_ARCHIVES );
 		$this->section_id          = 'eos-dp-by-archive-section';
 		$this->default_language    = eos_dp_default_language();
-		$this->current_tax         = isset( $_GET['eos_dp_tax'] ) ? sanitize_key( $_GET['eos_dp_tax'] ) : 'category';
+		$this->current_tax         = isset( $_GET['eos_dp_tax'] ) ? sanitize_key( wp_unslash( $_GET['eos_dp_tax'] ) ) : 'category';
 		$this->tax                 = get_taxonomy( $this->current_tax );
 		$this->terms               = get_terms(
 			array(
@@ -149,7 +149,7 @@ class FDP_Terms_Archives_Page extends Eos_Fdp_Matrix_Page {
 			foreach ( $all_terms as $term ) {
 				$active      = false;
 				$labels_name = isset( $term->name ) ? $term->name : 'unkown';
-				if ( isset( $_GET['l'] ) && strtolower( sanitize_text_field( $_GET['l'] ) ) !== strtolower( mb_substr( $labels_name, 0, 1 ) ) && 'all' !== strtolower( sanitize_text_field( $_GET['l'] ) ) ) {
+				if ( isset( $_GET['l'] ) && strtolower( sanitize_text_field( wp_unslash( $_GET['l'] ) ) ) !== strtolower( mb_substr( $labels_name, 0, 1 ) ) && 'all' !== strtolower( sanitize_text_field( wp_unslash( $_GET['l'] ) ) ) ) {
 					--$row;
 					continue;
 				}
@@ -202,7 +202,7 @@ class FDP_Terms_Archives_Page extends Eos_Fdp_Matrix_Page {
 					if ( ! isset( $values ) ) {
 						$values = array_fill( 0, count( $this->active_plugins ), ',' );
 					}
-					if( $row > 1 && isset( $_GET['only-all'] ) && '1' === sanitize_text_field( $_GET['only-all'] ) ) break;
+					if( $row > 1 && isset( $_GET['only-all'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['only-all'] ) ) ) break;
 					?>
 		  <tr class="eos-dp-archive-row eos-dp-post-row<?php
 					echo 1 === $row && ! $all_archives->slug ? ' fdp-all-archvies-missing-base' : '';

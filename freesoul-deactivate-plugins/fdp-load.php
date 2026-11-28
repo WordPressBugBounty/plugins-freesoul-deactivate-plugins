@@ -5,7 +5,8 @@
  * @package Freesoul Deactivate Plugins
  */
 
- defined( 'EOS_DP_PLUGIN_DIR' ) || exit;
+defined( 'ABSPATH' ) || exit;
+defined( 'EOS_DP_PLUGIN_DIR' ) || exit;
 
 if ( isset( $_REQUEST['eos_dp_preview'] ) || is_admin() || wp_doing_ajax() ) {
     define( 'EOS_DP_PRO_TESTING_UNIQUE_ID', eos_dp_pro_testing_uniqueid() );
@@ -43,6 +44,7 @@ function eos_dp_pro_testing_uniqueid() {
 		return $pass;
 	}
 	if ( is_admin() ) {
+		// mt_rand: this runs before pluggable.php; wp_rand() is not available yet.
 		$pass = md5( uniqid( microtime() . mt_rand(), true ) );
 		set_site_transient( 'eos_dp_pro_unique_id', $pass, 60 * 60 * 24 );
 	}
@@ -98,7 +100,9 @@ if ( isset( $_REQUEST['fdp-autosuggestion'] ) && 'on' === $_REQUEST['fdp-autosug
 		 */		
 		function() {
 			$classes[] = 'fdp-autosuggestion-class-start';
-			$classes[] = esc_attr( str_replace( '/', '-', strtok( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), '?' ) ) );
+			if ( isset( $_SERVER['REQUEST_URI'] ) ) {
+				$classes[] = esc_attr( str_replace( '/', '-', strtok( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), '?' ) ) );
+			}
 			$classes[] = 'fdp-autosuggestion-class-end';
 			return $classes;
 		}
@@ -276,9 +280,9 @@ function eos_dp_mu_plugin_is_current() {
  */
 function eos_dp_get_wp_filesystem() {
 	if ( ! function_exists( 'get_filesystem_method' ) ) {
-		return false;
+		require_once ABSPATH . 'wp-admin/includes/file.php';
 	}
-	if ( 'direct' !== get_filesystem_method() ) {
+	if ( ! function_exists( 'get_filesystem_method' ) || 'direct' !== get_filesystem_method() ) {
 		return false;
 	}
 	$creds = request_filesystem_credentials( admin_url(), '', false, false, array() );
@@ -287,10 +291,27 @@ function eos_dp_get_wp_filesystem() {
 	}
 	global $wp_filesystem;
 	if ( empty( $wp_filesystem ) ) {
-		require_once ABSPATH . '/wp-admin/includes/file.php';
 		WP_Filesystem();
 	}
 	return $wp_filesystem;
+}
+
+/**
+ * Check if a path is writable via WP_Filesystem when available.
+ *
+ * @param string $path Path to check.
+ * @since 2.8.1
+ *
+ */
+function eos_dp_is_writable( $path ) {
+	$wp_filesystem = eos_dp_get_wp_filesystem();
+	if ( $wp_filesystem ) {
+		return $wp_filesystem->is_writable( $path );
+	}
+	if ( function_exists( 'wp_is_writable' ) ) {
+		return wp_is_writable( $path );
+	}
+	return false;
 }
 
 /**
@@ -304,7 +325,7 @@ function eos_dp_mu_plugin_dir_is_writable( $dest_dir ) {
 	if ( ! is_dir( $dest_dir ) ) {
 		return false;
 	}
-	return is_writable( $dest_dir );
+	return eos_dp_is_writable( $dest_dir );
 }
 
 /**
@@ -342,10 +363,14 @@ function eos_dp_install_mu_plugin( $update_info = false, $force = false ) {
 
 	$installed     = false;
 	$dir_writable  = eos_dp_mu_plugin_dir_is_writable( $dest_dir );
-	$file_writable = ! file_exists( $destination ) || is_writable( $destination );
+	$file_writable = ! file_exists( $destination ) || eos_dp_is_writable( $destination );
 	$wp_filesystem = eos_dp_get_wp_filesystem();
-	$contents      = file_get_contents( $source );
+	$contents      = false;
 	$chmod         = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
+
+	if ( $wp_filesystem ) {
+		$contents = $wp_filesystem->get_contents( $source );
+	}
 
 	if ( false === $contents || '' === $contents ) {
 		if ( $update_info ) {
@@ -355,7 +380,7 @@ function eos_dp_install_mu_plugin( $update_info = false, $force = false ) {
 		return false;
 	}
 
-	if ( ! $dir_writable && ! $file_writable ) {
+	if ( ! $wp_filesystem || ( ! $dir_writable && ! $file_writable ) ) {
 		if ( $update_info ) {
 			set_transient( 'freesoul-dp-notice-fail', true, DAY_IN_SECONDS );
 		}
@@ -366,33 +391,17 @@ function eos_dp_install_mu_plugin( $update_info = false, $force = false ) {
 	// Prefer atomic write in the same directory when it is writable.
 	if ( $dir_writable ) {
 		$temp_file = trailingslashit( $dest_dir ) . 'eos-deactivate-plugins.php.fdp-install-' . wp_generate_password( 8, false );
-		if ( $wp_filesystem ) {
-			if ( $wp_filesystem->put_contents( $temp_file, $contents, $chmod ) ) {
-				$installed = $wp_filesystem->move( $temp_file, $destination, true );
-			}
-			if ( ! $installed && $wp_filesystem->exists( $temp_file ) ) {
-				$wp_filesystem->delete( $temp_file );
-			}
-		} else {
-			if ( false !== file_put_contents( $temp_file, $contents ) ) {
-				if ( file_exists( $destination ) ) {
-					wp_delete_file( $destination );
-				}
-				$installed = rename( $temp_file, $destination );
-			}
-			if ( ! $installed && file_exists( $temp_file ) ) {
-				wp_delete_file( $temp_file );
-			}
+		if ( $wp_filesystem->put_contents( $temp_file, $contents, $chmod ) ) {
+			$installed = $wp_filesystem->move( $temp_file, $destination, true );
+		}
+		if ( ! $installed && $wp_filesystem->exists( $temp_file ) ) {
+			$wp_filesystem->delete( $temp_file );
 		}
 	}
 
 	// Fallback: overwrite the destination file when the directory is not writable for temp files.
 	if ( ! $installed && $file_writable ) {
-		if ( $wp_filesystem ) {
-			$installed = (bool) $wp_filesystem->put_contents( $destination, $contents, $chmod );
-		} else {
-			$installed = false !== file_put_contents( $destination, $contents );
-		}
+		$installed = (bool) $wp_filesystem->put_contents( $destination, $contents, $chmod );
 	}
 
 	if ( ! $installed ) {
@@ -495,7 +504,7 @@ function eos_dp_get_plugin_info( $plugin,$regex = 'Plugin Name' ) {
 	$file_data = str_replace( "\r", "\n", $file_data );
 	do_action( 'fdp_get_plugin_info', $file_data, $plugin );
 	if ( preg_match( '/^(?:[ \t]*<\?php)?[ \t\/*#@]*' . preg_quote( $regex, '/' ) . ':(.*)$/mi', $file_data, $match ) && $match[1] ) {
-		return sanitize_text_field( _cleanup_header_comment( $match[1] ) );
+		return sanitize_text_field( trim( preg_replace( '/\s*(?:\*\/|\?>).*/', '', $match[1] ) ) );
 	}
 	return 'Plugin Name' === $regex ? str_replace( '-',' ',dirname( sanitize_text_field( $plugin ) ) ) : false;
 }

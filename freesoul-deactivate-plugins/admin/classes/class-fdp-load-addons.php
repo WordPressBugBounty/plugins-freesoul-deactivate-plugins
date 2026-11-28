@@ -130,10 +130,10 @@ class FDP_Load_Addons {
      *
      */ 
     public function do_settings_page() {
-        if( ! isset( $_GET['page'] ) || false === strpos( sanitize_text_field( $_GET['page'] ), 'eos_dp_' ) ) {
+        if( ! isset( $_GET['page'] ) || false === strpos( sanitize_text_field( wp_unslash( $_GET['page'] ) ), 'eos_dp_' ) ) {
             return;
         }
-        $addon_slug = ltrim( sanitize_text_field ( $_GET['page'] ), 'eos_dp_' );
+        $addon_slug = ltrim( sanitize_text_field ( wp_unslash( $_GET['page'] ) ), 'eos_dp_' );
         fdp_add_plugins_settings_page( sanitize_key( sanitize_text_field( $addon_slug ) ), $this->titles[ esc_attr( $addon_slug ) ] );
     }
 

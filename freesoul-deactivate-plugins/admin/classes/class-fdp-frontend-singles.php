@@ -163,16 +163,16 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 		$this->orderby = 'title';
 		$this->order = 'ASC';
 		$default_posts_per_page = ! wp_is_mobile() ? 30 : 15;
-		if( isset( $_REQUEST['posts_per_page'] ) && absint( $_REQUEST['posts_per_page'] ) > 0 ) {
-			$this->posts_per_page = esc_attr( sanitize_text_field( $_REQUEST['posts_per_page'] ) );
+		if( isset( $_REQUEST['posts_per_page'] ) && absint( wp_unslash( $_REQUEST['posts_per_page'] ) ) > 0 ) {
+			$this->posts_per_page = esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['posts_per_page'] ) ) );
 		}
-		elseif( isset( $_COOKIE['fdp_posts_per_page'] ) && absint( $_COOKIE['fdp_posts_per_page'] ) > 0 ) {
-			$this->posts_per_page = absint( sanitize_text_field( $_COOKIE['fdp_posts_per_page'] ) );
+		elseif( isset( $_COOKIE['fdp_posts_per_page'] ) && absint( wp_unslash( $_COOKIE['fdp_posts_per_page'] ) ) > 0 ) {
+			$this->posts_per_page = absint( sanitize_text_field( wp_unslash( $_COOKIE['fdp_posts_per_page'] ) ) );
 		}
 		else{
 			$this->posts_per_page = $default_posts_per_page;
 		}
-		$this->post_type        = isset( $_GET['eos_dp_post_type'] ) ? esc_attr( sanitize_text_field( $_GET['eos_dp_post_type'] ) ) : 'page';
+		$this->post_type        = isset( $_GET['eos_dp_post_type'] ) ? esc_attr( sanitize_text_field( wp_unslash( $_GET['eos_dp_post_type'] ) ) ) : 'page';
 		$this->title            = isset( $_GET['eos_dp_relevant_pages'] ) && 'true' === $_GET['eos_dp_relevant_pages'] ? esc_html__( 'Relevant Pages', 'freesoul-deactivate-plugins' ) : $this->active_label;
 		$this->dataset          = ' data-post_type="' . esc_attr( $this->post_type ) . '"';
 		$this->title            = isset( $_GET['eos_dp_home'] ) && 'true' === $_GET['eos_dp_home'] ? esc_html__( 'Homepage', 'freesoul-deactivate-plugins' ) : $this->title;
@@ -188,7 +188,7 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 		$this->overridable          = $post_types_plugins_pt && isset( $post_types_plugins_pt[0] ) ? $post_types_plugins_pt[0] : false;
 		$current_labels_name        = '';
 		$need_custom_url            = array();
-		$ofs                        = isset( $_GET['eos_page'] ) && absint( $_GET['eos_page'] ) > 0 ? ( absint( $_GET['eos_page'] ) - 1 ) * $this->posts_per_page : 0;
+		$ofs                        = isset( $_GET['eos_page'] ) && absint( wp_unslash( $_GET['eos_page'] ) ) > 0 ? ( absint( wp_unslash( $_GET['eos_page'] ) ) - 1 ) * $this->posts_per_page : 0;
 		$args                       = array(
 			'post_type'      => $this->post_type,
 			'post_status'    => 'any',
@@ -196,20 +196,20 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 			'offset'         => $ofs,
 		);
 		if( isset( $_REQUEST['orderby'] ) ) {
-			$args['orderby'] = $this->orderby = esc_attr( sanitize_text_field( $_REQUEST['orderby'] ) );
+			$args['orderby'] = $this->orderby = esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['orderby'] ) ) );
 		}
 		elseif( isset( $_COOKIE['fdp_orderby'] ) ) {
-			$args['orderby'] = $this->orderby = esc_attr( sanitize_text_field( $_COOKIE['fdp_orderby'] ) );
+			$args['orderby'] = $this->orderby = esc_attr( sanitize_text_field( wp_unslash( $_COOKIE['fdp_orderby'] ) ) );
 		}
 		else {
 			$args['orderby'] = 'title';
 		}
 
 		if( isset( $_REQUEST['order'] ) ) {
-			$args['order'] =$this->order = esc_attr( sanitize_text_field( $_REQUEST['order'] ) );
+			$args['order'] =$this->order = esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['order'] ) ) );
 		}
 		elseif( isset( $_COOKIE['fdp_order'] ) ) {
-			$args['order'] = $this->order = esc_attr( sanitize_text_field( $_COOKIE['fdp_order'] ) );
+			$args['order'] = $this->order = esc_attr( sanitize_text_field( wp_unslash( $_COOKIE['fdp_order'] ) ) );
 		}
 		else {
 			$args['order'] = 'ASC';
@@ -219,14 +219,14 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 		}
 		$this->is_hierarchical = is_post_type_hierarchical( $this->post_type );
 		if ( isset( $_GET['eos_dp_post_in'] ) && '' !== $_GET['eos_dp_post_in'] ) {
-			$args['post__in'] = explode( '-', esc_attr( sanitize_text_field( $_GET['eos_dp_post_in'] ) ) );
+			$args['post__in'] = explode( '-', esc_attr( sanitize_text_field( wp_unslash( $_GET['eos_dp_post_in'] ) ) ) );
 		}
 		if ( isset( $_GET['eos_post_title'] ) ) {
 			?><h2><?php 
 			// translators: %s is the post title.
-			printf( esc_html__( 'Results for %s', 'freesoul-deactivate-plugins' ), esc_html( sanitize_text_field( $_GET['eos_post_title'] ) ) ); ?></h2>
+			printf( esc_html__( 'Results for %s', 'freesoul-deactivate-plugins' ), esc_html( sanitize_text_field( wp_unslash( $_GET['eos_post_title'] ) ) ) ); ?></h2>
 			<?php
-			$args['s'] = esc_attr( urldecode( $_GET['eos_post_title'] ) ); //@codingStandardsIgnoreLine.
+			$args['s'] = esc_attr( urldecode( wp_unslash( $_GET['eos_post_title'] ) ) ); //@codingStandardsIgnoreLine.
 			// No need for sanitization, esc_attr used after urldecode.
 		}
 		if ( isset( $_GET['eos_cat'] ) ) {
@@ -238,14 +238,14 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 		// translators: %s is the category name or ID.
 		printf( esc_html__( 'Results for %s', 'freesoul-deactivate-plugins' ), esc_html( $cat ) ); ?></h2>
 			<?php
-			$args['category'] = sanitize_title( $_GET['eos_cat'] );
+			$args['category'] = sanitize_title( wp_unslash( $_GET['eos_cat'] ) );
 		}
 		if ( isset( $_GET['tax_name'] ) && isset( $_GET['term_slug'] ) ) {
 			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery -- This query is absolutely needed and it's the faster way.
 				array(
-					'taxonomy' => esc_attr( sanitize_text_field( $_GET['tax_name'] ) ),
+					'taxonomy' => esc_attr( sanitize_text_field( wp_unslash( $_GET['tax_name'] ) ) ),
 					'field'    => 'slug',
-					'terms'    => esc_attr( sanitize_text_field( $_GET['term_slug'] ) ),
+					'terms'    => esc_attr( sanitize_text_field( wp_unslash( $_GET['term_slug'] ) ) ),
 				),
 			);
 		}
@@ -262,7 +262,7 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 		$this->is_relevant_pages = false;
 		$this->important_pages   = eos_dp_important_pages();
 		
-		$pagination = isset( $_GET['eos_page'] ) && absint( $_GET['eos_page'] ) > 0 ? absint( $_GET['eos_page'] ) : 1;
+		$pagination = isset( $_GET['eos_page'] ) && absint( wp_unslash( $_GET['eos_page'] ) ) > 0 ? absint( wp_unslash( $_GET['eos_page'] ) ) : 1;
 		if ( isset( $_GET['eos_dp_home'] ) && 'true' === $_GET['eos_dp_home'] ) {
 			$this->show_on_front = eos_dp_get_option( 'show_on_front' );
 			if ( 'page' === $this->show_on_front ) {
@@ -279,7 +279,7 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 		}
 		$this->posts              = ! $this->is_home ? get_posts( $args ) : array( get_post( $this->page_on_front ) );
 		if( 'custom_order' === $this->orderby && isset( $_COOKIE['fdp_single_rows_order_' . esc_attr( $pagination )] ) && ! empty( $_COOKIE['fdp_single_rows_order_' . esc_attr( $pagination )] ) ) {
-			$saved_order = explode( ',', sanitize_text_field( $_COOKIE['fdp_single_rows_order_' . esc_attr( $pagination )] ) );
+			$saved_order = explode( ',', sanitize_text_field( wp_unslash( $_COOKIE['fdp_single_rows_order_' . esc_attr( $pagination )] ) ) );
 			$new_order = $new_posts = array();
 			$found = $not_found = 0;
 			
@@ -300,12 +300,12 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 			$this->posts = $new_order;
 		}
 		
-		$this->fdp_is_single_post = 1 === count( $this->posts ) || ( isset( $_GET['eos_dp_post_in'] ) && absint( $_GET['eos_dp_post_in'] ) > 0 && isset( $_GET['single_post'] ) && 1 === absint( $_GET['single_post'] ) );
+		$this->fdp_is_single_post = 1 === count( $this->posts ) || ( isset( $_GET['eos_dp_post_in'] ) && absint( wp_unslash( $_GET['eos_dp_post_in'] ) ) > 0 && isset( $_GET['single_post'] ) && 1 === absint( wp_unslash( $_GET['single_post'] ) ) );
 		if ( $this->fdp_is_single_post && ! isset( $_GET['eos_dp_post_in'] ) ) {
 			$single_post          = $this->posts[0];
 			$this->single_post_id = $single_post->ID;
 		} else {
-			$this->single_post_id = isset( $_GET['eos_dp_post_in'] ) ? absint( $_GET['eos_dp_post_in'] ) : false;
+			$this->single_post_id = isset( $_GET['eos_dp_post_in'] ) ? absint( wp_unslash( $_GET['eos_dp_post_in'] ) ) : false;
 			$taxs                 = get_taxonomies( array(), 'objects' );
 		}
 		?>
@@ -315,7 +315,7 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 			$count_posts     = wp_count_posts( $this->post_type );
 			$published_posts = $count_posts->publish + $count_posts->future + $count_posts->draft + $count_posts->pending + $count_posts->private;
 			$pagesN          = ceil( $published_posts / max( 1, $this->posts_per_page ) );
-			$current_page    = isset( $_GET['eos_page'] ) ? sanitize_text_field( $_GET['eos_page'] ) : 1;
+			$current_page    = isset( $_GET['eos_page'] ) ? sanitize_text_field( wp_unslash( $_GET['eos_page'] ) ) : 1;
 			?>
 	  <div id="eos-dp-pagination-wrp" class="right">
 			<?php
@@ -357,9 +357,9 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 				<div class="eos-dp-display-data" style="display:inline-block">
 					<h4 style="margin-bottom:0"><?php esc_html_e( 'Device', 'freesoul-deactivate-plugins' ); ?></h4>
 					<select id="eos-dp-device">
-						<option value="all"<?php echo isset( $_REQUEST['device'] ) && strtolower( sanitize_text_field( $_REQUEST['device'] ) ) === 'all' ? ' selected' : ''; ?>><?php esc_html_e( 'All devices', 'freesoul-deactivate-plugins' ); ?></option>
-						<option value="desktop"<?php echo isset( $_REQUEST['device'] ) && strtolower( sanitize_text_field( $_REQUEST['device'] ) ) === 'desktop' ? ' selected' : ''; ?>><?php esc_html_e( 'Desktop devices', 'freesoul-deactivate-plugins' ); ?></option>
-						<option value="mobile"<?php echo isset( $_REQUEST['device'] ) && strtolower( sanitize_text_field( $_REQUEST['device'] ) ) === 'mobile' ? ' selected' : ''; ?>><?php esc_html_e( 'Mobile devices', 'freesoul-deactivate-plugins' ); ?></option>
+						<option value="all"<?php echo isset( $_REQUEST['device'] ) && strtolower( sanitize_text_field( wp_unslash( $_REQUEST['device'] ) ) ) === 'all' ? ' selected' : ''; ?>><?php esc_html_e( 'All devices', 'freesoul-deactivate-plugins' ); ?></option>
+						<option value="desktop"<?php echo isset( $_REQUEST['device'] ) && strtolower( sanitize_text_field( wp_unslash( $_REQUEST['device'] ) ) ) === 'desktop' ? ' selected' : ''; ?>><?php esc_html_e( 'Desktop devices', 'freesoul-deactivate-plugins' ); ?></option>
+						<option value="mobile"<?php echo isset( $_REQUEST['device'] ) && strtolower( sanitize_text_field( wp_unslash( $_REQUEST['device'] ) ) ) === 'mobile' ? ' selected' : ''; ?>><?php esc_html_e( 'Mobile devices', 'freesoul-deactivate-plugins' ); ?></option>
 					</select>
 				</div>
 				<?php
@@ -403,7 +403,7 @@ class FDP_Frontend_Singles extends Eos_Fdp_Matrix_Page {
 		$count_posts     = wp_count_posts( $this->post_type );
 		$published_posts = $count_posts->publish + $count_posts->future + $count_posts->draft + $count_posts->pending + $count_posts->private;
 		$pagesN          = ceil( $published_posts / max( 1, $this->posts_per_page ) );
-		$current_page    = isset( $_GET['eos_page'] ) ? sanitize_text_field( $_GET['eos_page'] ) : 1;
+		$current_page    = isset( $_GET['eos_page'] ) ? sanitize_text_field( wp_unslash( $_GET['eos_page'] ) ) : 1;
 		if ( $this->fdp_is_single_post ) {
 			add_filter( 'admin_footer_text', '__return_false', 999999 );
 			add_filter( 'update_footer', '__return_false', 999999 );

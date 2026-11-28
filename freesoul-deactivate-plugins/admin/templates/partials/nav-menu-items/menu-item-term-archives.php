@@ -18,7 +18,7 @@ if ( $taxs ) {
 					$show = true;
 
 					$postTypeObj    = get_post_type_object( $term_post_type );
-					$labels         = get_post_type_labels( $postTypeObj );
+					$labels         = $postTypeObj->labels;
 					$labels_names[] = isset( $labels->name ) ? $labels->name : $term_post_type;
 				}
 			}

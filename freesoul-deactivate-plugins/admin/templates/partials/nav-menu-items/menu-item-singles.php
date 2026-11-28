@@ -18,7 +18,7 @@ if ( ! empty( $plugins_table ) ) {
 	foreach ( $plugins_table as $pt  => $arr ) {
 		$postTypeObj = get_post_type_object( $pt );
 		if ( 'page' === $pt || ( ! in_array( $pt, array( 'attachment' ) ) && is_object( $postTypeObj ) && isset( $postTypeObj->publicly_queryable ) && $postTypeObj->publicly_queryable ) ) {
-			$labels      = get_post_type_labels( $postTypeObj );
+			$labels      = $postTypeObj->labels;
 			$labels_name = isset( $labels->name ) ? $labels->name : esc_html( $pt );
 			?>
 	  <li class="eos-dp-submenu-item" data-post-type="<?php echo esc_attr( $pt ); ?>">

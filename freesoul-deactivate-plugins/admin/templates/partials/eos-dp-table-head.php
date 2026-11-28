@@ -17,7 +17,11 @@ function eos_dp_table_head( $reset = false ) {
 	<tr id="eos-dp-table-head">
 		<th class="fdp-legend" style="vertical-align:bottom;border-style:none;text-align:initial;padding-left:20px;margin-left:-20px">
 			<?php do_action( 'fdp_table_head_first_col' ); ?>
-			<?php do_action( 'fdp_table_head_first_col_' . esc_attr( sanitize_text_field( $_GET['page'] ) ) ); ?>
+			<?php
+			if ( isset( $_GET['page'] ) ) {
+				do_action( 'fdp_table_head_first_col_' . esc_attr( sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) );
+			}
+			?>
 			<?php if ( $reset ) : ?>
 			<div style="margin-top:8px;margin-bottom:16px">
 				<span style="margin:0;font-size:20px" title="<?php esc_html_e( 'Restore last saved options', 'freesoul-deactivate-plugins' ); ?>" class="dashicons dashicons-image-rotate"></span><span class="eos-dp-legend-txt"><?php esc_html_e( 'Back to last saved settings', 'freesoul-deactivate-plugins' ); ?></span>

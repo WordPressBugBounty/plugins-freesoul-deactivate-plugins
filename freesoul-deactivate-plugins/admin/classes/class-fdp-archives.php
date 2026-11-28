@@ -148,7 +148,7 @@ class FDP_Archives_Page extends Eos_Fdp_Matrix_Page {
 				if ( ! is_object( $postTypeObj ) ) {
 					continue;
 				}
-				$labels        = get_post_type_labels( get_post_type_object( $post_type ) );
+				$labels        = $postTypeObj->labels;
 				$labels_name   = isset( $labels->name ) ? $labels->name : $post_type;
 				$post_type_obj = get_post_type_object( $post_type );
 				$archive_url   = get_post_type_archive_link( $post_type );

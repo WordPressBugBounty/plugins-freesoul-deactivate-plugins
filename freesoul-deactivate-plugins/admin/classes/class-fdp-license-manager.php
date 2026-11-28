@@ -37,7 +37,7 @@ if ( ! class_exists( 'FDPProLicenseManager' ) ) {
 							update_option( '_site_transient_update_plugins', '' );
 							update_option( '_site_transient_update_themes', '' );
 							set_site_transient( 'update_themes', null );
-							wp_redirect( admin_url( 'plugins.php' ) );
+							wp_safe_redirect( admin_url( 'plugins.php' ) );
 							exit;
 						}
 					);
@@ -77,7 +77,7 @@ if ( ! class_exists( 'FDPProLicenseManager' ) ) {
 			}
 		}
 		function handleServerRequest() {
-			$type = isset( $_GET['type'] ) ? strtolower( sanitize_text_field( $_GET['type'] ) ) : '';
+			$type = isset( $_GET['type'] ) ? strtolower( sanitize_text_field( wp_unslash( $_GET['type'] ) ) ) : '';
 			switch ( $type ) {
 				case 'rl': // remove license,
 					$this->cleanUpdateInfo();
@@ -292,7 +292,7 @@ if ( ! class_exists( 'FDPProLicenseManager' ) ) {
 			if ( empty( $password ) ) {
 				$password = $this->key;
 			}
-			$plainText = rand( 10, 99 ) . $plainText . rand( 10, 99 );
+			$plainText = wp_rand( 10, 99 ) . $plainText . wp_rand( 10, 99 );
 			$method    = 'aes-256-cbc';
 			$key       = substr( hash( 'sha256', $password, true ), 0, 32 );
 			$iv        = substr( strtoupper( md5( $password ) ), 0, 16 );
@@ -329,8 +329,8 @@ if ( ! class_exists( 'FDPProLicenseManager' ) ) {
 				return get_bloginfo( 'url' );
 			} elseif( isset( $_SERVER['HTTP_HOST'] ) && isset( $_SERVER['SCRIPT_NAME'] ) ) {
 				$base_url  = ( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] == 'on' ) ? 'https' : 'http' );
-				$base_url .= '://' . sanitize_text_field( $_SERVER['HTTP_HOST'] );
-				$base_url .= str_replace( basename( sanitize_text_field( $_SERVER['SCRIPT_NAME'] ) ), '', sanitize_text_field( $_SERVER['SCRIPT_NAME'] ) );
+				$base_url .= '://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) );
+				$base_url .= str_replace( basename( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ) ), '', sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ) );
 
 				return $base_url;
 			}

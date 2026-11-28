@@ -19,7 +19,7 @@ function eos_dp_integration_callback() {
 	if ( ! isset( $_GET['int_plugin'] ) ) {
 		$int_plugin = 'wordpress-core';
 	} else {
-		$int_plugin = sanitize_text_field( $_GET['int_plugin'] );
+		$int_plugin = sanitize_text_field( wp_unslash( $_GET['int_plugin'] ) );
 	}
 	if ( ! isset( $plugins_integration[ $int_plugin ] ) ) {
 		// translators: %s is the plugin name.

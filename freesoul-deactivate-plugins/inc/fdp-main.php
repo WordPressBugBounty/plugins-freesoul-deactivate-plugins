@@ -101,7 +101,7 @@ function eos_dp_add_admin_inline_style() {
 	?>
 	<style id="fdp-clean-screen-css" type="text/css">
 	<?php echo $menu_item; //phpcs:ignore WordPress.Security.EscapeOutput -- No need to escape an hardcoded value. ?>
-	<?php if( isset( $_GET['fdp-iframe'] ) && 'true' === sanitize_text_field( $_GET['fdp-iframe'] ) ) { ?>
+	<?php if( isset( $_GET['fdp-iframe'] ) && 'true' === sanitize_text_field( wp_unslash( $_GET['fdp-iframe'] ) ) ) { ?>
 	div#templateside,#wpadminbar,div#wpwrap> div:not(#wpcontent),div#wpbody-content>div:not(.wrap),.fileedit-sub,h1,#dolly,label#theme-plugin-editor-label{display:none !important}
 	#wpcontent{margin-left:0 !important;margin-right:0 !important}body{margin-top:-30px !important}
 	#template .CodeMirror, #template textarea{min-height:500px !important}
