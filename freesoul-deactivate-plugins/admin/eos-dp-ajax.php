@@ -236,9 +236,26 @@ function eos_dp_save_admin_settings() {
 	}
 	$opts = json_decode( str_replace( '\\', '', sanitize_text_field( wp_unslash( $_POST['eos_dp_admin_setts'] ) ) ), true );
 	eos_dp_update_option( 'eos_dp_new_plugin_activated', false );
-	$from_db = eos_dp_get_option( 'eos_dp_admin_setts' );
+	$from_db        = eos_dp_get_option( 'eos_dp_admin_setts' );
+	$active_plugins = function_exists( 'eos_dp_active_plugins' ) ? eos_dp_active_plugins() : (array) get_option( 'active_plugins', array() );
+	if ( ! is_array( $from_db ) ) {
+		$from_db = array();
+	}
 	foreach ( $opts as $k => $v ) {
-		$from_db[ $k ] = $v;
+		$posted = array_values( array_filter( explode( ',', sanitize_text_field( $v ) ) ) );
+		// Matrix posts only currently active plugins; keep stored paths for inactive ones.
+		if ( isset( $from_db[ $k ] ) && is_string( $from_db[ $k ] ) && '' !== $from_db[ $k ] ) {
+			foreach ( array_filter( explode( ',', $from_db[ $k ] ) ) as $stored_path ) {
+				if (
+					$stored_path
+					&& ! in_array( $stored_path, $active_plugins, true )
+					&& ! in_array( $stored_path, $posted, true )
+				) {
+					$posted[] = $stored_path;
+				}
+			}
+		}
+		$from_db[ $k ] = implode( ',', $posted );
 	}
 	eos_dp_update_option( 'eos_dp_admin_setts', array_map( 'sanitize_text_field', $from_db ) );
 	if ( isset( $_POST['theme_activation'] ) ) {
