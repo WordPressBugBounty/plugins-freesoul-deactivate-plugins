@@ -2,7 +2,7 @@
 /*
   Plugin Name: freesoul deactivate plugins [fdp]
   Description: mu-plugin automatically installed by freesoul deactivate plugins
-  Version: 2.8.4
+  Version: 2.8.5
   Plugin URI: https://freesoul-deactivate-plugins.com/
   Author: Jose Mortellaro
   Author URI: https://josemortellaro.com/
@@ -43,7 +43,7 @@ if( is_admin() && isset( $_REQUEST['action'] ) && in_array( sanitize_text_field(
 	return;
 }
 
-define( 'EOS_DP_MU_VERSION','2.8.4' );
+define( 'EOS_DP_MU_VERSION','2.8.5' );
 define( 'EOS_DP_MU_PLUGIN_DIR',untrailingslashit( dirname( __FILE__ ) ) );
 
 
@@ -864,6 +864,10 @@ function eos_dp_front_untouchables( $plugins ){
  *
  */
 function eos_dp_back_untouchables( $plugins ){
+	// Backend URLs settings override Active on Backend untouchables.
+	if( !empty( $GLOBALS['eos_dp_from_admin_url'] ) ){
+		return $plugins;
+	}
 	return eos_dp_untouchables( $plugins,'eos_dp_backend_unthouchable' );
 }
 
@@ -1043,6 +1047,10 @@ if( is_admin()
 		 *
 		 */
 		eos_dp_filter_active_plugins( 'eos_dp_admin_option_active_plugins',0,1 );
+		// Register once at file load (same pattern as frontend untouchables).
+		// Must not be registered from inside option_active_plugins or every
+		// get_option( 'active_plugins' ) re-enters add_filter and can exhaust memory.
+		eos_dp_filter_active_plugins( 'eos_dp_back_untouchables',9999999,1 );
 	} );
 	$adminTheme = eos_dp_get_option( 'eos_dp_admin_theme' );
 	$adminThemeUrl = eos_dp_get_option( 'eos_dp_admin_url_theme' );
@@ -1215,6 +1223,7 @@ function eos_dp_admin_option_active_plugins( $plugins ){
 			}
 		}
 	}
+	$GLOBALS['eos_dp_from_admin_url'] = $from_admin_url;
 	if( !$from_admin_url ){
 		$urlArr = wp_parse_url( $base_url );
 		if( isset( $urlArr['path'] ) && 'edit.php' === sanitize_text_field( $urlArr['path'] ) && isset( $urlArr['query'] ) ){
@@ -1230,9 +1239,6 @@ function eos_dp_admin_option_active_plugins( $plugins ){
 		if( $post_type ){
 			$admin_page = sanitize_key( 'single_'.$post_type );
 		}
-		// Register immediately: this runs inside the muplugins_loaded active_plugins
-		// filter, so add_action( 'muplugins_loaded' ) would never fire.
-		eos_dp_filter_active_plugins( 'eos_dp_back_untouchables',9999999,1 );
 	}
 	if( isset( $_GET['page'] ) || isset( $admin_plugins[$admin_page] ) || isset( $admin_plugins[$base_url] ) ){
 		if( isset( $_GET['page'] ) && isset( $admin_plugins[ sanitize_text_field( wp_unslash( $_GET['page'] ) ) ] ) ){

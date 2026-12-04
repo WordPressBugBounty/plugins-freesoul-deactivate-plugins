@@ -11,7 +11,7 @@
  * Requires PHP: 7.4
  * Requires CP:  1.4
  * Premium URI:  https://freesoul-deactivate-plugins.com/
- * Version: 2.8.4
+ * Version: 2.8.5
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
@@ -42,7 +42,7 @@ if( defined( 'FDP_STANDARD_DISABLED' ) && FDP_STANDARD_DISABLED ) {
 }
 
 // Definitions.
-define( 'EOS_DP_VERSION', '2.8.4' );
+define( 'EOS_DP_VERSION', '2.8.5' );
 define( 'FDP_PLUGIN_FILE', __FILE__ );
 define( 'EOS_DP_PLUGIN_DIR', untrailingslashit( dirname( __FILE__ ) ) );
 define( 'EOS_DP_PLUGIN_URL', untrailingslashit( plugins_url( '', __FILE__ ) ) );
