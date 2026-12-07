@@ -2,7 +2,7 @@
 /*
   Plugin Name: freesoul deactivate plugins [fdp]
   Description: mu-plugin automatically installed by freesoul deactivate plugins
-  Version: 2.8.5
+  Version: 2.8.6
   Plugin URI: https://freesoul-deactivate-plugins.com/
   Author: Jose Mortellaro
   Author URI: https://josemortellaro.com/
@@ -43,7 +43,7 @@ if( is_admin() && isset( $_REQUEST['action'] ) && in_array( sanitize_text_field(
 	return;
 }
 
-define( 'EOS_DP_MU_VERSION','2.8.5' );
+define( 'EOS_DP_MU_VERSION','2.8.6' );
 define( 'EOS_DP_MU_PLUGIN_DIR',untrailingslashit( dirname( __FILE__ ) ) );
 
 
@@ -2411,31 +2411,52 @@ function eos_dp_print_disabled_plugins(){
 }
 
 /**
- * Print disabled plugins in a hidden div if the page is called by the debug  button.
+ * Store disabled plugins for the Singles debug button.
+ *
+ * The result stays in a short-lived transient. It is not printed into the page,
+ * because post content can include a fake element with the same id.
  *
  * @since 1.9.0
  *
  */
 function eos_dp_debug_options_wrapper(){
+	if( empty( $_GET['eos_dp_debug_token'] ) ){
+		return;
+	}
+	$token = sanitize_text_field( wp_unslash( $_GET['eos_dp_debug_token'] ) );
+	if( ! preg_match( '/^[A-Za-z0-9]{32}$/', $token ) ){
+		return;
+	}
 	$disabled = array();
 	global $eos_dp_debug;
-	?>
-	<div id="eos-dp-debug-options-wrapper" style="display:none;opacity:0;visibility:hidden;height:0;position:absolute;left:-99999px">
-	<?php
 	if( isset( $GLOBALS['eos_dp_paths'] ) && is_array( $GLOBALS['eos_dp_paths'] ) ){
-		$n = 1;
 		global $fdp_all_plugins;
 		foreach( $GLOBALS['eos_dp_paths'] as $path ){
-			if( '' !== $path && in_array( $path,$fdp_all_plugins ) ){
-				$disabled[] = esc_attr( ucwords( eos_dp_get_plugin_name_by_slug( ( $path ) ) ) );
+			if( '' !== $path && is_array( $fdp_all_plugins ) && in_array( $path,$fdp_all_plugins ) ){
+				$disabled[] = wp_strip_all_tags( (string) ucwords( eos_dp_get_plugin_name_by_slug( $path ) ) );
 			}
-			++$n;
 		}
 	}
-	echo json_encode( array( 'disabled' => $disabled,'eos_dp_debug' => $eos_dp_debug ) );
-	?>
-	</div>
-	<?php
+	$debug = array();
+	foreach( array( 'info','log','error' ) as $key ){
+		$debug[ $key ] = array();
+		if( ! is_array( $eos_dp_debug ) || empty( $eos_dp_debug[ $key ] ) || ! is_array( $eos_dp_debug[ $key ] ) ){
+			continue;
+		}
+		foreach( $eos_dp_debug[ $key ] as $line ){
+			if( is_scalar( $line ) ){
+				$debug[ $key ][] = wp_strip_all_tags( (string) $line );
+			}
+		}
+	}
+	set_transient(
+		'fdp_dbg_' . hash( 'sha256', $token ),
+		array(
+			'disabled' => $disabled,
+			'eos_dp_debug' => $debug,
+		),
+		MINUTE_IN_SECONDS
+	);
 }
 
 /**

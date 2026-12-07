@@ -1069,51 +1069,98 @@ add_action( 'wp_ajax_eos_dp_debug_options', 'eos_dp_debug_options' );
 function eos_dp_debug_options() {
 	eos_dp_check_intentions_and_rights( 'eos_dp_debug_options' );
 	wp_verify_nonce( isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '', 'eos_dp_debug_options' );
-	if ( ! isset( $_POST['url'] ) || ! class_exists( 'DOMDocument' ) ) {
+	if ( ! isset( $_POST['url'] ) ) {
 		echo 0;
 		die();
 		exit;
 	}
-	$url      = add_query_arg( 'eos_dp_debug_options', 'true', str_replace( '%', '', sanitize_text_field( wp_unslash( $_POST['url'] ) ) ) );
-	$response = wp_remote_get( esc_url( $url ), eos_dp_user_headers( array( 'sslverify' => false ), true ) );
-	if ( ! is_wp_error( $response ) ) {
-		$html = wp_remote_retrieve_body( $response );
-		if ( ! $html || false === strpos( $html, '<' ) ) {
-			echo 0;
-			die();
-			exit;
-		}
-		if ( ! is_wp_error( $html ) ) {
-			libxml_use_internal_errors( true );
-			$msg = '';
-			$dom = new DOMDocument();
-			$dom->loadHTML( $html );
-			$wrp = $dom->getElementById( 'eos-dp-debug-options-wrapper' );
-			if ( $wrp ) {
-				$json        = json_decode( $wrp->textContent, true );
-				$json['url'] = remove_query_arg( 'eos_dp_debug_options', esc_url( $url ) );
-				echo json_encode( $json );
-			} else {
-				$plugins = eos_dp_active_plugins();
-				require_once EOS_DP_PLUGIN_DIR . '/admin/eos-dp-plugins-info.php';
-				$active_plugins = eos_dp_active_plugins();
-				$msg            = 'error-' . esc_html__( 'Could not retrieve the list of disabled plugins. This page may be redirecting, or an error occurred.', 'freesoul-deactivate-plugins' );
-				foreach ( $maintenance_plugins as $plugin ) {
-					if ( in_array( $plugin, $active_plugins ) ) {
-						$plugin = strtoupper( str_replace( '-', ' ', dirname( $plugin ) ) );
-						// translators: %s is the plugin name.
-						$msg   .= '<br /><br />' . sprintf( esc_html__( 'The plugin %s may be preventing non-logged-in users from viewing this page.', 'freesoul-deactivate-plugins' ), esc_html( $plugin ) );
-						break;
-					}
-				}
+	$token         = wp_generate_password( 32, false );
+	$target        = str_replace( '%', '', sanitize_text_field( wp_unslash( $_POST['url'] ) ) );
+	$url           = esc_url_raw(
+		add_query_arg(
+			array(
+				'eos_dp_debug_options' => 'true',
+				'eos_dp_debug_token'   => $token,
+			),
+			$target
+		)
+	);
+	$transient_key = 'fdp_dbg_' . hash( 'sha256', $token );
+	if ( '' === $url ) {
+		echo 0;
+		die();
+		exit;
+	}
+	$response = wp_remote_get( $url, eos_dp_user_headers( array( 'sslverify' => false ), true ) );
+	$payload  = get_transient( $transient_key );
+	delete_transient( $transient_key );
+	if ( is_array( $payload ) ) {
+		$payload        = eos_dp_sanitize_debug_payload( $payload );
+		$payload['url'] = esc_url_raw( remove_query_arg( array( 'eos_dp_debug_options', 'eos_dp_debug_token' ), $url ) );
+		echo wp_json_encode( $payload );
+		die();
+		exit;
+	}
+	if ( is_wp_error( $response ) ) {
+		die();
+		exit;
+	}
+	$html = wp_remote_retrieve_body( $response );
+	if ( ! is_string( $html ) || '' === $html || false === strpos( $html, '<' ) ) {
+		echo 0;
+		die();
+		exit;
+	}
+	require_once EOS_DP_PLUGIN_DIR . '/admin/eos-dp-plugins-info.php';
+	$active_plugins = eos_dp_active_plugins();
+	$msg            = 'error-' . esc_html__( 'Could not retrieve the list of disabled plugins. This page may be redirecting, or an error occurred.', 'freesoul-deactivate-plugins' );
+	if ( isset( $maintenance_plugins ) && is_array( $maintenance_plugins ) ) {
+		foreach ( $maintenance_plugins as $plugin ) {
+			if ( in_array( $plugin, $active_plugins ) ) {
+				$plugin = strtoupper( str_replace( '-', ' ', dirname( $plugin ) ) );
+				// translators: %s is the plugin name.
+				$msg .= '<br /><br />' . sprintf( esc_html__( 'The plugin %s may be preventing non-logged-in users from viewing this page.', 'freesoul-deactivate-plugins' ), esc_html( $plugin ) );
+				break;
 			}
-			echo wp_kses_post( $msg );
-			die();
-			exit;
 		}
 	}
+	echo wp_kses_post( $msg );
 	die();
 	exit;
+}
+
+/**
+ * Keep only plain-text debug lines.
+ *
+ * @param array $payload Debug payload stored by the mu-plugin.
+ * @return array
+ */
+function eos_dp_sanitize_debug_payload( $payload ) {
+	$disabled = array();
+	if ( isset( $payload['disabled'] ) && is_array( $payload['disabled'] ) ) {
+		foreach ( $payload['disabled'] as $name ) {
+			if ( is_scalar( $name ) ) {
+				$disabled[] = wp_strip_all_tags( (string) $name );
+			}
+		}
+	}
+	$debug  = array();
+	$source = isset( $payload['eos_dp_debug'] ) && is_array( $payload['eos_dp_debug'] ) ? $payload['eos_dp_debug'] : array();
+	foreach ( array( 'info', 'log', 'error' ) as $key ) {
+		$debug[ $key ] = array();
+		if ( empty( $source[ $key ] ) || ! is_array( $source[ $key ] ) ) {
+			continue;
+		}
+		foreach ( $source[ $key ] as $line ) {
+			if ( is_scalar( $line ) ) {
+				$debug[ $key ][] = wp_strip_all_tags( (string) $line );
+			}
+		}
+	}
+	return array(
+		'disabled'     => $disabled,
+		'eos_dp_debug' => $debug,
+	);
 }
 add_action( 'wp_ajax_eos_dp_msg_never_again', 'eos_dp_msg_never_again' );
 // Prevents future notifications to the same user.

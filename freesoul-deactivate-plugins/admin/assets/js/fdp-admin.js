@@ -108,6 +108,17 @@ function eos_dp_send_ajax(e, s) {
         }
     })
 }
+function eos_dp_escape_html(e) {
+    return null == e || void 0 === e ? "" : String(e).replace(/[&<>"']/g, function(e) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[e]
+    })
+}
 function eos_dp_send_ajax_popup(e, s) {
     var t = jQuery(e).closest("td");
     t.addClass("eos-dp-progress"),
@@ -125,24 +136,25 @@ function eos_dp_send_ajax_popup(e, s) {
                             jQuery("#eos-dp-popup-page-link").attr("href", e.dataset.url);
                         else {
                             var a = jQuery.parseJSON(s)
-                              , d = a.disabled
-                              , i = a.eos_dp_debug
+                              , d = a && Array.isArray(a.disabled) ? a.disabled : []
+                              , i = a && a.eos_dp_debug && "object" === typeof a.eos_dp_debug ? a.eos_dp_debug : {}
                               , p = 0
-                              , n = "log"
-                              , r = ""
+                              , n = ""
+                              , r = 0
                               , l = [];
-                            for (p in o += "<p>URL: " + a.url + "</p><br/>",
-                            d.length > 0 ? o += "<p><strong>The following plugins are disabled:</strong></p>" : o += "<p><strong>No Plugins are disabled:</strong></p>",
-                            d)
-                                o += "<p>" + d[p] + "</p>";
-                            for (n in o += "<p>----------------</p>",
-                            i)
-                                for (r in l = i[n])
-                                    o += '<p class="eos-dp-' + n + '">' + l[r] + "</p>";
-                            jQuery("#eos-dp-popup-page-link").attr("href", a.url)
+                            o += "<p>URL: " + eos_dp_escape_html(a && a.url ? a.url : e.dataset.url) + "</p><br/>";
+                            o += d.length > 0 ? "<p><strong>The following plugins are disabled:</strong></p>" : "<p><strong>No Plugins are disabled:</strong></p>";
+                            for (p = 0; p < d.length; p++)
+                                o += "<p>" + eos_dp_escape_html(d[p]) + "</p>";
+                            o += "<p>----------------</p>";
+                            for (n in i)
+                                if (Object.prototype.hasOwnProperty.call(i, n) && Array.isArray(i[n]))
+                                    for (r = 0, l = i[n]; r < l.length; r++)
+                                        o += '<p class="eos-dp-' + eos_dp_escape_html(n) + '">' + eos_dp_escape_html(l[r]) + "</p>";
+                            jQuery("#eos-dp-popup-page-link").attr("href", e.dataset.url)
                         }
                     } catch (c) {
-                        o += c.message
+                        o += eos_dp_escape_html(c.message)
                     }
                 jQuery("#eos-dp-popup-txt").html(o),
                 jQuery("#eos-dp-popup").show(),

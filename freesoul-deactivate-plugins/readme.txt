@@ -4,7 +4,7 @@ Contributors:      giuse
 Requires at least: 4.9
 Tested up to: 7.1
 Requires PHP:      7.4
-Stable tag:        2.8.5
+Stable tag:        2.8.6
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Tags:              cleanup, speed optimization, performance, debugging, dequeue
@@ -219,6 +219,9 @@ Info LLM page:
 
 
 == Changelog ==
+
+= 2.8.6 =
+* Security: The Singles debug popup no longer reads JSON from the page HTML, so post content cannot inject a script into that popup.
 
 = 2.8.5 =
 * Fixed: Memory exhaustion on admin pages introduced in 2.8.4 when Active on Backend was registered from inside the active_plugins filter.
