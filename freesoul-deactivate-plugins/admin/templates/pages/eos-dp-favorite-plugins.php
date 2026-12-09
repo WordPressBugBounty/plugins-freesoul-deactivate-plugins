@@ -19,8 +19,10 @@ function eos_dp_favorite_plugins_callback() {
 	wp_enqueue_media();
 	eos_dp_navigation();
 	wp_nonce_field( 'fdp_export_plugins_list', 'fdp_export_plugins_list' );
-	wp_nonce_field( 'fdp_import_plugins_list', 'fdp_import_plugins_list' );
-	wp_nonce_field( 'fdp_install_plugin', 'fdp_install_plugin' );
+	if ( current_user_can( 'activate_plugins' ) ) {
+		wp_nonce_field( 'fdp_import_plugins_list', 'fdp_import_plugins_list' );
+		wp_nonce_field( 'fdp_install_plugin', 'fdp_install_plugin' );
+	}
 	add_action( 'admin_footer', 'eos_dp_search_plugins_popup' );
 	$active_plugins = eos_dp_active_plugins();
 	$column_count   = max( 1, min( 3, absint( count( $active_plugins ) / 11 ) ) );

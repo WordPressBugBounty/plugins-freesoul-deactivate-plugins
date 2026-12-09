@@ -1329,7 +1329,7 @@ function eos_dp_create_plugin() {
 add_action( 'wp_ajax_eos_dp_install_plugin', 'eos_dp_install_plugin' );
 // Install plugin.
 function eos_dp_install_plugin() {
-	if ( ! isset( $_REQUEST['plugin'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_install_plugin' ) ) {
+	if ( ! current_user_can( 'install_plugins' ) || ! isset( $_REQUEST['plugin'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_install_plugin' ) ) {
 		die();
 		exit;
 	}
@@ -1354,33 +1354,28 @@ function eos_dp_install_plugin() {
 add_action( 'wp_ajax_eos_dp_import_plugins_list', 'eos_dp_import_plugins_list' );
 // Import list of plugins.
 function eos_dp_import_plugins_list() {
-	if ( ! isset( $_REQUEST['id'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_import_plugins_list' ) ) {
+	if ( ! current_user_can( 'activate_plugins' ) || ! isset( $_REQUEST['id'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_import_plugins_list' ) ) {
 		die();
 		exit;
 	}
-	$url = wp_get_attachment_url( absint( wp_unslash( $_REQUEST['id'] ) ) );
-	if ( $url ) {
-		$file = str_replace( get_home_url(), ABSPATH, $url );
-		if ( file_exists( $file ) ) {
-			ob_start();
-			require_once $file;
-			$list       = ob_get_clean();
-			$list_array = explode( PHP_EOL, $list );
-			if ( ! empty( $list_array ) ) {
-				$clean_list = '';
-				$key        = $list_array[0];
-				unset( $list_array[0] );
-				foreach ( $list_array as $plugin ) {
-					$clean_list .= esc_attr( $plugin ) . PHP_EOL;
-				}
-				echo esc_attr( implode( ';', $list_array ) );
-				die();
-				exit;
+	$file = get_attached_file( absint( wp_unslash( $_REQUEST['id'] ) ) );
+	if ( $file && file_exists( $file ) ) {
+		$list       = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Plain-text plugin list; must not execute PHP.
+		$list_array = explode( PHP_EOL, $list );
+		if ( ! empty( $list_array ) ) {
+			$clean_list = '';
+			$key        = $list_array[0];
+			unset( $list_array[0] );
+			foreach ( $list_array as $plugin ) {
+				$clean_list .= esc_attr( $plugin ) . PHP_EOL;
 			}
+			echo esc_attr( implode( ';', $list_array ) );
+			die();
+			exit;
 		}
-		die();
-		exit;
 	}
+	die();
+	exit;
 }
 add_action( 'wp_ajax_eos_dp_export_plugins_list', 'eos_dp_export_plugins_list' );
 // Export list of plugins.
