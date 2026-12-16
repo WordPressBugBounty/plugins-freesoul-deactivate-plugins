@@ -85,6 +85,35 @@ function eos_dp_prevent_missing_functions_errors() {
 	}
 }
 
+if ( isset( $_GET['fdp_mcp'] ) && '1' === $_GET['fdp_mcp'] ) {
+	add_action( 'wp_footer', 'eos_dp_mcp_preview_marker', 0 );
+}
+if (
+	( isset( $_GET['fdp_mcp'] ) && '1' === $_GET['fdp_mcp'] )
+	|| ( is_admin() && isset( $_REQUEST['eos_dp_preview'] ) && isset( $_REQUEST['eos_dp_pro_id'] ) )
+) {
+	// Late, so a fatal error anywhere in the screen still omits the marker.
+	add_action( 'admin_footer', 'eos_dp_mcp_preview_marker', 999999 );
+}
+/**
+ * Mark a same-site preview so FDP can tell the temporary plugin list was applied.
+ *
+ * Printed in wp_footer on public previews and in admin_footer on backend previews.
+ * A fatal error before the footer leaves this marker out, and that preview is discarded.
+ *
+ * @since 2.8.8
+ */
+function eos_dp_mcp_preview_marker() {
+	if ( ! defined( 'EOS_DP_PRO_TESTING_UNIQUE_ID' ) || ! isset( $_GET['eos_dp_pro_id'] ) ) {
+		return;
+	}
+	$given = sanitize_text_field( wp_unslash( $_GET['eos_dp_pro_id'] ) );
+	if ( ! hash_equals( md5( EOS_DP_PRO_TESTING_UNIQUE_ID ), $given ) ) {
+		return;
+	}
+	echo '<!--fdp-mcp-->';
+}
+
 if ( isset( $_REQUEST['fdp-autosuggestion'] ) && 'on' === $_REQUEST['fdp-autosuggestion'] ) {
 	if( ! defined( 'DONOTCACHEPAGE' ) ) {
 		define( 'DONOTCACHEPAGE', true );

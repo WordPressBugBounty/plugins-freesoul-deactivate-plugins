@@ -322,7 +322,8 @@ function eos_dp_options_page() {
 	$menu_pages = array(
 		array( 'eos_dp_menu', __( 'Plugins Manager', 'freesoul-deactivate-plugins' ), __( 'Plugins Manager', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_menu', 'eos_dp_options_page_callback', 20 ),
 		array( 'eos_dp_menu', __( 'Tools', 'freesoul-deactivate-plugins' ), __( 'Tools', 'freesoul-deactivate-plugins' ), 'install_plugins', 'eos_dp_create_plugin', 'eos_dp_create_plugin_callback', 140 ),
-		array( 'eos_dp_menu', __( 'Testing', 'freesoul-deactivate-plugins' ), __( 'Testing', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_smoke_tests', 'eos_dp_smoke_tests_callback', 220 )
+		array( 'eos_dp_menu', __( 'Testing', 'freesoul-deactivate-plugins' ), __( 'Testing', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_smoke_tests', 'eos_dp_smoke_tests_callback', 220 ),
+		array( 'eos_dp_menu', __( 'AI agent', 'freesoul-deactivate-plugins' ), __( 'AI agent', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_mcp', 'eos_dp_mcp_page_callback', 230 )
 	);
 
 	foreach( $menu_pages as $menu_page ) {
@@ -337,7 +338,6 @@ function eos_dp_options_page() {
 	}
 
 	do_action( 'eos_dp_admin_menu_items' );
-	
 
 	$menu_pages = apply_filters( 'fdp_menu_pages', array(
 		array( 'eos_dp_menu', __( 'Experiments', 'freesoul-deactivate-plugins' ), __( 'Experiments', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_experiments', 'eos_dp_experiments_callback', 250 ),
@@ -387,6 +387,18 @@ function eos_dp_options_page() {
 		$GLOBALS['fdp_admin_menu']    = $GLOBALS['menu'];
 		$GLOBALS['fdp_admin_submenu'] = $GLOBALS['submenu'];
 	}
+}
+
+// Menu item for the MCP page. The page itself is rendered by FDP PRO.
+function eos_dp_mcp_page_callback() {
+	if ( function_exists( 'eos_dp_pro_mcp_settings_page' ) ) {
+		eos_dp_pro_mcp_settings_page();
+		return;
+	}
+	if ( function_exists( 'eos_dp_navigation' ) ) {
+		eos_dp_navigation();
+	}
+	echo '<section class="eos-dp-section"><h2>' . esc_html__( 'AI agent', 'freesoul-deactivate-plugins' ) . '</h2><p>' . esc_html__( 'Turning MCP abilities on or off is part of Freesoul Deactivate Plugins PRO.', 'freesoul-deactivate-plugins' ) . '</p></section>';
 }
 
 add_filter( 'submenu_file', function( $submenu_file ) {
@@ -791,6 +803,7 @@ function eos_dp_is_fdp_page() {
 				'eos_dp_integration',
 				'eos_dp_logged',
 				'eos_dp_menu',
+				'eos_dp_mcp',
 				'eos_dp_mobile',
 				'eos_dp_desktop',
 				'eos_dp_one_place',

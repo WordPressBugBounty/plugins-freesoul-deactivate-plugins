@@ -2,9 +2,9 @@
 
 Contributors:      giuse
 Requires at least: 4.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP:      7.4
-Stable tag:        2.8.7
+Stable tag:        2.8.8
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Tags:              cleanup, speed optimization, performance, debugging, dequeue
@@ -220,12 +220,15 @@ Info LLM page:
 
 == Changelog ==
 
+= 2.8.8 =
+* Added: Preview marker so FDP PRO can confirm a temporary plugin selection was applied before comparing the page
+* Added: Backend previews print the same marker in the admin footer. A screen that stops before the footer is not treated as unchanged, so a plugin that causes a fatal error there is not deactivated
+* Added: AI agent item in the admin menu. The page that turns MCP abilities on or off is provided by Freesoul Deactivate Plugins PRO
+
 = 2.8.7 =
 * Security: Favorite Plugins install and import AJAX handlers now require install_plugins / activate_plugins. Related nonces are no longer output for FDP Viewer.
 * Security: Importing a plugins list reads the attachment as plain text instead of executing it as PHP.
 
-= 2.8.6 =
-* Security: The Singles debug popup no longer reads JSON from the page HTML, so post content cannot inject a script into that popup.
 
 *<a href="https://freesoul-deactivate-plugins.com/how-deactivate-plugins-on-specific-pages/change-log/">Complete Change Log</a>
 

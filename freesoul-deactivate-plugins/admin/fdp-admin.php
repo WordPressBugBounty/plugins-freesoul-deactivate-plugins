@@ -174,6 +174,7 @@ function eos_dp_admin_page_title( $title, $sep ) {
 		'eos_dp_firing_order'       => esc_attr__( 'Firing Order', 'freesoul-deactivate-plugins' ),
 		'eos_dp_help'               => esc_attr__( 'Help', 'freesoul-deactivate-plugins' ),
 		'eos_dp_menu'               => esc_attr__( 'Singles', 'freesoul-deactivate-plugins' ),
+		'eos_dp_mcp'                => esc_attr__( 'AI agent', 'freesoul-deactivate-plugins' ),
 		'eos_dp_mobile'             => esc_attr__( 'Mobile', 'freesoul-deactivate-plugins' ),
 		'eos_dp_desktop'            => esc_attr__( 'Desktop', 'freesoul-deactivate-plugins' ),
 		'eos_dp_one_place'          => esc_attr__( 'By URL', 'freesoul-deactivate-plugins' ),

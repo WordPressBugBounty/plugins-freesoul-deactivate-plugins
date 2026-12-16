@@ -22,13 +22,6 @@ class FDP_Site_Health {
 
 
     public function get_tests( $tests ) {
-        $rewrite_rules_warning = get_site_transient( 'fdp_admin_notice_rewrite_rules' );
-        if ( $rewrite_rules_warning ) {
-            $tests['direct']['fdp_rewrite_rules'] = array(
-                'label' => esc_html__( 'One of your plugins or your theme is flushing rewrite rules incorrectly.', 'freesoul-deactivate-plugins' ),
-                'test'  => array( $this, 'get_rewrite_rules_test' )
-            );
-        }
         if ( isset( $GLOBALS['fdp_all_plugins'] ) && is_array( $GLOBALS['fdp_all_plugins'] ) ) {
             $conflicts = $this->plugin_conflicts;
             foreach ( $GLOBALS['fdp_all_plugins'] as $active_plugin ) {
@@ -48,20 +41,6 @@ class FDP_Site_Health {
             
         }
         return $tests;
-    }
-
-    public function get_rewrite_rules_test() {
-        return array(     
-            'label'			=> esc_html__( 'One of your plugins or your theme is flushing rewrite rules incorrectly.', 'freesoul-deactivate-plugins' ),
-            'status'		=> 'critical',
-            // translators: %s is the link to the notification page.
-            'description'		=> sprintf( '<p><a href="%s" target="_blank" rel="noopener noreferrer">%s</a></p>', esc_url( admin_url( 'admin.php?page=eos_dp_menu&open-notification=fdp-rewrite_rules-notice' ) ), esc_html__( 'Read the FDP notification for more details', 'freesoul-deactivate-plugins' ) ),
-            'test'			=> 'fdp_rewrite_rules',
-            'badge'			=> array(
-                  'label'	=> esc_html__( 'Performance', 'freesoul-deactivate-plugins' ),
-                  'color'	=> 'blue'
-                )
-            );
     }
 
     public function get_plugin_conflicts_test() {

@@ -943,6 +943,13 @@ function eos_dp_pro_count_by_url( $url, $plugin, $admin = false, $headers = fals
 		if ( ! $html || false === strpos( $html, '<' ) ) {
 			return false;
 		}
+		if ( $admin ) {
+			$status = (int) wp_remote_retrieve_response_code( $response );
+			// The marker is printed in admin_footer. A fatal error stops the screen before that.
+			if ( $status < 200 || $status >= 400 || false === strpos( $html, '<!--fdp-mcp-->' ) ) {
+				return false;
+			}
+		}
 		$html    = preg_replace( '/<!--(.|\\s)*?-->/', '', $html );
 		$replace = array(
 			'/\/\*(.*?)\*\//'                         => '',

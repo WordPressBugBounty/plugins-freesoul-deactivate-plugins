@@ -350,3 +350,4 @@ body.fdp #adminmenu .menu-top:hover .wp-submenu{top:-1px;}
 #eos-dp-menu-section .eos-dp-title{max-width:275px;overflow-x:hidden;display:inline-block;}
 .wp-toolbar .fdp #wpadminbar{top:-40px!important;transition:top 0.5s linear;}
 #collapse-menu{display:none;}
+body.eos-dp-eos_dp_mcp #wpcontent .eos-dp-section{min-height:unset;min-width:unset !important}
