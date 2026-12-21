@@ -19,7 +19,7 @@ function eos_dp_favorite_plugins_callback() {
 	wp_enqueue_media();
 	eos_dp_navigation();
 	wp_nonce_field( 'fdp_export_plugins_list', 'fdp_export_plugins_list' );
-	if ( current_user_can( 'activate_plugins' ) ) {
+	if ( current_user_can( 'activate_plugins' ) && current_user_can( 'install_plugins' ) ) {
 		wp_nonce_field( 'fdp_import_plugins_list', 'fdp_import_plugins_list' );
 		wp_nonce_field( 'fdp_install_plugin', 'fdp_install_plugin' );
 	}
@@ -37,7 +37,7 @@ function eos_dp_favorite_plugins_callback() {
 	<section id="fdp-favorite-plugins-wrp">
 		<div id="fdp-favorite-tabs" class="fdp-tabs">
 			<span id="fdp-favorite-export-tab" class="button eos-active"><?php esc_html_e( 'Export', 'freesoul-deactivate-plugins' ); ?></span>
-			<?php if ( current_user_can( 'activate_plugins' ) ) { ?>
+			<?php if ( current_user_can( 'activate_plugins' ) && current_user_can( 'install_plugins' ) ) { ?>
 			<span id="fdp-favorite-import-tab" class="button"><?php esc_html_e( 'Import', 'freesoul-deactivate-plugins' ); ?></span>
 			<?php } ?>
 		</div>
@@ -59,7 +59,7 @@ function eos_dp_favorite_plugins_callback() {
 				<div id="fdp-added-plugins"></div>
 			</div>
 		</div>
-		<?php if ( current_user_can( 'activate_plugins' ) ) { ?>
+		<?php if ( current_user_can( 'activate_plugins' ) && current_user_can( 'install_plugins' ) ) { ?>
 		<div id="fdp-favorite-import-wrp"  class="eos-dp-margin-top-48 eos-hidden">
 			<p><?php esc_html_e( 'Upload a list of plugins created by FDP.', 'freesoul-deactivate-plugins' ); ?></p>
 			<span id="eos-dp-import-plugins" class="button"><span class="dashicons dashicons-upload" style="line-height:1.5"></span><?php esc_html_e( 'Import list', 'freesoul-deactivate-plugins' ); ?></span>
@@ -110,16 +110,23 @@ function eos_dp_search_plugins_popup() {
 	});
 	fdp_export_tab.addEventListener('click',function(e){
 		this.className = this.className.replace(' eos-active','') + ' eos-active';
-		fdp_import_tab.className = fdp_import_tab.className.replace( ' eos-active','');
+		if ( fdp_import_tab ) {
+			fdp_import_tab.className = fdp_import_tab.className.replace( ' eos-active','');
+		}
 		fdp_export_wrp.className = fdp_export_wrp.className.replace( 'eos-hidden','');
-		fdp_import_wrp.className = fdp_import_wrp.className.replace( 'eos-hidden','') + ' eos-hidden';
+		if ( fdp_import_wrp ) {
+			fdp_import_wrp.className = fdp_import_wrp.className.replace( 'eos-hidden','') + ' eos-hidden';
+		}
 	});
-	document.getElementById('fdp-favorite-import-tab').addEventListener('click',function(e){
+	if ( fdp_import_tab ) {
+	fdp_import_tab.addEventListener('click',function(e){
 		this.className = this.className.replace(' eos-active','') + ' eos-active';
 		fdp_export_tab.className = fdp_export_tab.className.replace( ' eos-active','');
 		fdp_import_wrp.className = fdp_import_wrp.className.replace( 'eos-hidden','');
 		fdp_export_wrp.className = fdp_export_wrp.className.replace( 'eos-hidden','') + ' eos-hidden';
 	});
+	}
+	if ( document.getElementById('eos-dp-import-plugins') ) {
 	document.getElementById('eos-dp-import-plugins').addEventListener('click',function(e){
 		e.preventDefault();
 		var button = this,plugins_list_uploader = wp.media({
@@ -182,6 +189,7 @@ function eos_dp_search_plugins_popup() {
 		}).open();
 
 	});
+	}
 	document.getElementById('fdp-plugins-iframe-ok').addEventListener('click',function(){
 		fdp_popup.className = fdp_popup.className = 'eos-hidden';
 	});

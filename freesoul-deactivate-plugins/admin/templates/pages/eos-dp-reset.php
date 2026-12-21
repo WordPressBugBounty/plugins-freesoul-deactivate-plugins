@@ -34,7 +34,7 @@ function eos_dp_reset_settings_callback() {
 		),
 	);
 	$description = '<p>' . esc_html__( 'All the settings will be completely cleared. Do this only if you are completely sure, and after making a full backup.', 'freesoul-deactivate-plugins' ) . '</p>';
-	fdp_add_settings_page( 'eos_dp_reset', $args, 'tools', esc_attr__( 'Settings Reset', 'freesoul-deactivate-plugins' ), $description, false, false, false, false );
+	fdp_add_settings_page( 'eos_dp_reset', $args, 'tools', esc_attr__( 'Settings Reset', 'freesoul-deactivate-plugins' ), $description, false, 'activate_plugins', false, false );
 	?>
   <div id="fdp-reset-submit-wrp" class="eos-hidden" style="position:relative;bottom:0"><button id="fdp-reset-settings-submit" class="button"><?php esc_html_e( 'Reset all the settings', 'freesoul-deactivate-plugins' ); ?></button></div>
   <script id="fdp-reset-settings">

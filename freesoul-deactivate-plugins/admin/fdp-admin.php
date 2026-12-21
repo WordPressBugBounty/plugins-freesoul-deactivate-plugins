@@ -1263,7 +1263,7 @@ add_action(
 add_action(
 	'admin_init',
 	function() {
-		if ( isset( $_GET['clear-fdp-cache'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['clear-fdp-cache'] ) ), 'fdp_clear_cache' ) ) {
+		if ( isset( $_GET['clear-fdp-cache'] ) && current_user_can( 'activate_plugins' ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['clear-fdp-cache'] ) ), 'fdp_clear_cache' ) ) {
 			if( function_exists( 'eos_dp_update_fdp_cache' ) ) {
 				eos_dp_update_fdp_cache( 'nav', '', true );
 			}

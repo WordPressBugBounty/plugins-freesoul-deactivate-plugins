@@ -57,7 +57,7 @@ function eos_dp_experiments_callback() {
 		),
 	);
 	$description = '<strong>' . __( 'Important! Always make a full backup before trying any experiment.', 'freesoul-deactivate-plugins' ) . '</strong>';
-	fdp_add_settings_page( 'eos_dp_move_db', $args, 'tools', __( 'Save settings in the Filesystem', 'freesoul-deactivate-plugins' ), $description, false, false, false, false );
+	fdp_add_settings_page( 'eos_dp_move_db', $args, 'tools', __( 'Save settings in the Filesystem', 'freesoul-deactivate-plugins' ), $description, false, 'activate_plugins', false, false );
 	?>
   <div id="fdp-move_db-submit-wrp" class="eos-hidden" style="position:relative;bottom:0"><button id="fdp-move_db-settings-submit" class="button"><?php esc_html_e( 'Reset all the settings', 'freesoul-deactivate-plugins' ); ?></button></div>
   <script id="fdp-move_db-settings">

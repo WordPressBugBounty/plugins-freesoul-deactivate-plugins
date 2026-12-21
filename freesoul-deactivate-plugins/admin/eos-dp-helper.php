@@ -340,7 +340,7 @@ function eos_dp_options_page() {
 	do_action( 'eos_dp_admin_menu_items' );
 
 	$menu_pages = apply_filters( 'fdp_menu_pages', array(
-		array( 'eos_dp_menu', __( 'Experiments', 'freesoul-deactivate-plugins' ), __( 'Experiments', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_experiments', 'eos_dp_experiments_callback', 250 ),
+		array( 'eos_dp_menu', __( 'Experiments', 'freesoul-deactivate-plugins' ), __( 'Experiments', 'freesoul-deactivate-plugins' ), 'activate_plugins', 'eos_dp_experiments', 'eos_dp_experiments_callback', 250 ),
 		array( 'eos_dp_menu', __( 'Help', 'freesoul-deactivate-plugins' ), __( 'Help', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_help', 'eos_dp_help_callback', 250 ),
 		array( 'fdp_hidden_menu', __( 'Deactivate by post type', 'freesoul-deactivate-plugins' ), __( 'Post Types', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_by_post_type', 'eos_dp_by_post_type_callback', 20 ),
 		array( 'fdp_hidden_menu', __( 'Deactivate by Archive', 'freesoul-deactivate-plugins' ), __( 'Archives', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_by_archive', 'eos_dp_by_archive_callback', 30 ),
@@ -356,7 +356,7 @@ function eos_dp_options_page() {
 		array( 'fdp_hidden_menu', __( 'Firing Order', 'freesoul-deactivate-plugins' ), __( 'Firing Order', 'freesoul-deactivate-plugins' ), 'activate_plugins', 'eos_dp_firing_order', 'eos_dp_firing_order_callback', 120 ),
 		array( 'fdp_hidden_menu', __( 'Roles Manager', 'freesoul-deactivate-plugins' ), __( 'Roles Manager', 'freesoul-deactivate-plugins' ), 'manage_options', 'eos_dp_roles_manager', 'eos_dp_pro_roles_manager_callback', 130 ),
 		array( 'fdp_hidden_menu', __( 'Favorite plugins', 'freesoul-deactivate-plugins' ), __( 'Favorite plugins', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_favorite_plugins', 'eos_dp_favorite_plugins_callback', 140 ),
-		array( 'fdp_hidden_menu', __( 'Reset Settings', 'freesoul-deactivate-plugins' ), __( 'Reset Settings', 'freesoul-deactivate-plugins' ), $capability, 'eos_dp_reset_settings', 'eos_dp_reset_settings_callback', 150 ),
+		array( 'fdp_hidden_menu', __( 'Reset Settings', 'freesoul-deactivate-plugins' ), __( 'Reset Settings', 'freesoul-deactivate-plugins' ), 'activate_plugins', 'eos_dp_reset_settings', 'eos_dp_reset_settings_callback', 150 ),
 		
 	) );
 	foreach( $menu_pages as $menu_page ) {
@@ -933,7 +933,9 @@ function eos_dp_debug_button( $path, $target = '_blank' ) {
 		<div class="fdp-tooltip"><?php esc_html_e( 'Check if the plugins are really disabled according to the saved options.', 'freesoul-deactivate-plugins' ); ?></div>
 	</a>
 	<?php
-	wp_nonce_field( 'eos_dp_debug_options', 'eos_dp_debug_options' );
+	if ( current_user_can( 'activate_plugins' ) ) {
+		wp_nonce_field( 'eos_dp_debug_options', 'eos_dp_debug_options' );
+	}
 }
 
 // Return true if it's a plugins deactivation settings page.

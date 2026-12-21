@@ -44,8 +44,8 @@ function eos_dp_pro_testing_uniqueid() {
 		return $pass;
 	}
 	if ( is_admin() ) {
-		// mt_rand: this runs before pluggable.php; wp_rand() is not available yet.
-		$pass = md5( uniqid( microtime() . mt_rand(), true ) );
+		// random_bytes: this runs before pluggable.php; wp_rand() is not available yet.
+		$pass = bin2hex( random_bytes( 16 ) );
 		set_site_transient( 'eos_dp_pro_unique_id', $pass, 60 * 60 * 24 );
 	}
 	return $pass;
@@ -85,12 +85,12 @@ function eos_dp_prevent_missing_functions_errors() {
 	}
 }
 
-if ( isset( $_GET['fdp_mcp'] ) && '1' === $_GET['fdp_mcp'] ) {
+if ( isset( $_GET['fdp_mcp'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['fdp_mcp'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preview marker is gated later by the testing unique id.
 	add_action( 'wp_footer', 'eos_dp_mcp_preview_marker', 0 );
 }
 if (
-	( isset( $_GET['fdp_mcp'] ) && '1' === $_GET['fdp_mcp'] )
-	|| ( is_admin() && isset( $_REQUEST['eos_dp_preview'] ) && isset( $_REQUEST['eos_dp_pro_id'] ) )
+	( isset( $_GET['fdp_mcp'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['fdp_mcp'] ) ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preview marker is gated later by the testing unique id.
+	|| ( is_admin() && isset( $_REQUEST['eos_dp_preview'] ) && isset( $_REQUEST['eos_dp_pro_id'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preview marker is gated later by the testing unique id.
 ) {
 	// Late, so a fatal error anywhere in the screen still omits the marker.
 	add_action( 'admin_footer', 'eos_dp_mcp_preview_marker', 999999 );
@@ -104,10 +104,10 @@ if (
  * @since 2.8.8
  */
 function eos_dp_mcp_preview_marker() {
-	if ( ! defined( 'EOS_DP_PRO_TESTING_UNIQUE_ID' ) || ! isset( $_GET['eos_dp_pro_id'] ) ) {
+	if ( ! defined( 'EOS_DP_PRO_TESTING_UNIQUE_ID' ) || ! isset( $_GET['eos_dp_pro_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preview marker is gated by the testing unique id.
 		return;
 	}
-	$given = sanitize_text_field( wp_unslash( $_GET['eos_dp_pro_id'] ) );
+	$given = sanitize_text_field( wp_unslash( $_GET['eos_dp_pro_id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Preview marker is gated by the testing unique id.
 	if ( ! hash_equals( md5( EOS_DP_PRO_TESTING_UNIQUE_ID ), $given ) ) {
 		return;
 	}

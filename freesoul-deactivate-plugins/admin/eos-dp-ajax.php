@@ -1098,6 +1098,21 @@ function eos_dp_debug_options() {
 		die();
 		exit;
 	}
+	$target_host   = wp_parse_url( $url, PHP_URL_HOST );
+	$allowed_hosts = array_unique(
+		array_filter(
+			array(
+				wp_parse_url( home_url(), PHP_URL_HOST ),
+				wp_parse_url( site_url(), PHP_URL_HOST ),
+			)
+		)
+	);
+	$scheme        = wp_parse_url( $url, PHP_URL_SCHEME );
+	if ( ! $target_host || ! in_array( strtolower( $target_host ), array_map( 'strtolower', $allowed_hosts ), true ) || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+		echo 0;
+		die();
+		exit;
+	}
 	$response = wp_remote_get( $url, eos_dp_user_headers( array( 'sslverify' => false ), true ) );
 	$payload  = get_transient( $transient_key );
 	delete_transient( $transient_key );
@@ -1341,6 +1356,10 @@ function eos_dp_install_plugin() {
 		exit;
 	}
 	$plugin_slug = sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) );
+	if ( ! preg_match( '/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $plugin_slug ) ) {
+		die();
+		exit;
+	}
 	if ( ! is_dir( WP_PLUGIN_DIR . '/' . $plugin_slug ) ) {
 		include_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 		wp_cache_flush();
@@ -1361,25 +1380,61 @@ function eos_dp_install_plugin() {
 add_action( 'wp_ajax_eos_dp_import_plugins_list', 'eos_dp_import_plugins_list' );
 // Import list of plugins.
 function eos_dp_import_plugins_list() {
-	if ( ! current_user_can( 'activate_plugins' ) || ! isset( $_REQUEST['id'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_import_plugins_list' ) ) {
+	if ( ! current_user_can( 'activate_plugins' ) || ! current_user_can( 'install_plugins' ) || ! isset( $_REQUEST['id'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_import_plugins_list' ) ) {
 		die();
 		exit;
 	}
-	$file = get_attached_file( absint( wp_unslash( $_REQUEST['id'] ) ) );
-	if ( $file && file_exists( $file ) ) {
-		$list       = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Plain-text plugin list; must not execute PHP.
-		$list_array = explode( PHP_EOL, $list );
-		if ( ! empty( $list_array ) ) {
-			$clean_list = '';
-			$key        = $list_array[0];
-			unset( $list_array[0] );
-			foreach ( $list_array as $plugin ) {
-				$clean_list .= esc_attr( $plugin ) . PHP_EOL;
+	$attachment_id = absint( wp_unslash( $_REQUEST['id'] ) );
+	if ( $attachment_id < 1 || 'attachment' !== get_post_type( $attachment_id ) ) {
+		die();
+		exit;
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! $file || ! is_readable( $file ) ) {
+		die();
+		exit;
+	}
+	$real_file = realpath( $file );
+	$uploads   = wp_get_upload_dir();
+	$real_base = ( ! empty( $uploads['basedir'] ) ) ? realpath( $uploads['basedir'] ) : false;
+	if ( ! $real_file || ! $real_base ) {
+		die();
+		exit;
+	}
+	$real_file = wp_normalize_path( $real_file );
+	$real_base = trailingslashit( wp_normalize_path( $real_base ) );
+	if ( 0 !== strpos( $real_file, $real_base ) || 'txt' !== strtolower( pathinfo( $real_file, PATHINFO_EXTENSION ) ) ) {
+		die();
+		exit;
+	}
+	$mime = get_post_mime_type( $attachment_id );
+	if ( $mime && 'text/plain' !== $mime ) {
+		die();
+		exit;
+	}
+	$size = filesize( $real_file );
+	if ( false === $size || $size > 1048576 ) {
+		die();
+		exit;
+	}
+	$list = file_get_contents( $real_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Plain-text plugin list; must not execute PHP.
+	if ( false === $list ) {
+		die();
+		exit;
+	}
+	$list_array = explode( PHP_EOL, $list );
+	if ( ! empty( $list_array ) ) {
+		unset( $list_array[0] );
+		$clean_list = array();
+		foreach ( $list_array as $plugin ) {
+			$plugin = strtolower( trim( $plugin ) );
+			if ( preg_match( '/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $plugin ) ) {
+				$clean_list[] = $plugin;
 			}
-			echo esc_attr( implode( ';', $list_array ) );
-			die();
-			exit;
 		}
+		echo esc_attr( implode( ';', $clean_list ) );
+		die();
+		exit;
 	}
 	die();
 	exit;
@@ -1387,7 +1442,7 @@ function eos_dp_import_plugins_list() {
 add_action( 'wp_ajax_eos_dp_export_plugins_list', 'eos_dp_export_plugins_list' );
 // Export list of plugins.
 function eos_dp_export_plugins_list() {
-	if ( ! isset( $_REQUEST['data'] ) ) {
+	if ( ( ! current_user_can( 'activate_plugins' ) && ! current_user_can( 'fdp_plugins_viewer' ) ) || ! isset( $_REQUEST['data'] ) ) {
 		die();
 		exit;
 	}
@@ -1518,17 +1573,19 @@ function eos_dp_save_addon_settings() {
 add_action( 'wp_ajax_eos_dp_code_profiler_save', 'eos_dp_code_profiler_save' );
 // Save Code Profiler preferences.
 function eos_dp_code_profiler_save() {
-	if ( ! isset( $_POST['plugins'] ) || ! isset( $_POST['fdp_cp'] ) || ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'fdp-cp-nonce' ) ) {
+	if ( ! current_user_can( 'activate_plugins' ) || ! isset( $_POST['plugins'] ) || ! isset( $_POST['fdp_cp'] ) || ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'fdp-cp-nonce' ) ) {
 		die();
 		exit;
 	}
-	$plugins = '' !== $_POST['plugins'] && false !== strpos( $_POST['plugins'], ',' ) ? array_values( array_filter( explode( ',', sanitize_text_field( wp_unslash( $_POST['plugins'] ) ) ) ) ) : array(); // @codingStandardsIgnoreLine.
-	$opts    = eos_dp_get_option( 'fdp_code_profiler' );
+	$plugins_raw = sanitize_text_field( wp_unslash( $_POST['plugins'] ) );
+	$fdp_cp      = sanitize_text_field( wp_unslash( $_POST['fdp_cp'] ) );
+	$plugins     = '' !== $plugins_raw && false !== strpos( $plugins_raw, ',' ) ? array_values( array_filter( explode( ',', $plugins_raw ) ) ) : array();
+	$opts        = eos_dp_get_option( 'fdp_code_profiler' );
 	echo esc_attr(
-		( isset( $opts['fdp_cp'] ) && $opts['fdp_cp'] === $_POST['fdp_cp'] && isset( $opts['plugins'] ) && $opts['plugins'] === $plugins ) || eos_dp_update_option(
+		( isset( $opts['fdp_cp'] ) && $opts['fdp_cp'] === $fdp_cp && isset( $opts['plugins'] ) && $opts['plugins'] === $plugins ) || eos_dp_update_option(
 			'fdp_code_profiler',
 			array(
-				'fdp_cp'  => sanitize_text_field( wp_unslash( $_POST['fdp_cp'] ) ),
+				'fdp_cp'  => $fdp_cp,
 				'plugins' => $plugins,
 			)
 		)
@@ -1731,7 +1788,7 @@ function eos_dp_code_profiler_results() {
 add_action( 'wp_ajax_eos_dp_generate_critical_css', 'eos_dp_generate_critical_css' );
 // Generate critical CSS from CriticalCSS.com.
 function eos_dp_generate_critical_css() {
-	if ( ! isset( $_REQUEST['url'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_generate_critical_css' ) ) {
+	if ( ! current_user_can( 'activate_plugins' ) || ! isset( $_REQUEST['url'] ) || ! isset( $_REQUEST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ), 'fdp_generate_critical_css' ) ) {
 		die();
 		exit;
 	}
@@ -1822,7 +1879,7 @@ function eos_dp_dismiss_fatal_error_notice() {
 add_action( 'wp_ajax_eos_dp_dismiss_notice', 'eos_dp_dismiss_notice' );
 // Dismiss notice.
 function eos_dp_dismiss_notice() {
-	if ( ! isset( $_POST['data'] ) || ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'eos_dp_dismiss_notice' ) ) {
+	if ( ! current_user_can( 'read' ) || ! isset( $_POST['data'] ) || ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'eos_dp_dismiss_notice' ) ) {
 		die();
 		exit;
 	}
