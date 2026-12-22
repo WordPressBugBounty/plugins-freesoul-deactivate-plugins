@@ -298,10 +298,11 @@ function eos_dp_display_admin_notice( $name, $title, $msg, $type, $after_notice 
 	<script>
 	document.getElementById('fdp-notifications-count').innerText = <?php echo absint( $counter ); ?>;
 	<?php
-	if( isset( $_GET['open-notification'] ) && sanitize_text_field( wp_unslash( $_GET['open-notification'] ) ) === esc_attr( sanitize_text_field( wp_unslash( $_GET['open-notification'] ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- No nonce needed here.
-		echo 'document.getElementById("' . esc_attr( wp_unslash( $_GET['open-notification'] ) ) . '").className=document.getElementById("' . esc_js( esc_attr( wp_unslash( $_GET['open-notification'] ) ) ) . '").className.replace("eos-hidden","eos-auto-shown");'; // phpcs:ignore WordPress.Security.NonceVerification -- No nonce needed here.
+	$fdp_open_notification = isset( $_GET['open-notification'] ) ? sanitize_key( wp_unslash( $_GET['open-notification'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- Display-only: opens a notice already shown on this page.
+	if ( $fdp_open_notification ) {
+		echo 'var fdpOpenNotification=document.getElementById(' . wp_json_encode( $fdp_open_notification ) . ');if(fdpOpenNotification){fdpOpenNotification.className=fdpOpenNotification.className.replace("eos-hidden","eos-auto-shown");}';
 	}
-	?>	
+	?>
 	</script>
 	<?php
 }

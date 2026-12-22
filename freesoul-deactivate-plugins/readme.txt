@@ -4,7 +4,7 @@ Contributors:      giuse
 Requires at least: 4.9
 Tested up to: 7.2
 Requires PHP:      7.4
-Stable tag:        2.8.9
+Stable tag:        2.9.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Tags:              cleanup, speed optimization, performance, debugging, dequeue
@@ -220,11 +220,8 @@ Info LLM page:
 
 == Changelog ==
 
-= 2.8.9 =
-* Security: Favorite Plugins import accepts only a text file stored in the uploads directory and returns plugin slugs as plain text.
-* Security: Installing a plugin from a favorites list accepts only a valid wordpress.org plugin slug. The install nonce is printed only for users who can install plugins.
-* Security: Export, Code Profiler, Critical CSS, dismiss notice, and cache refresh now check user capabilities in addition to the nonce.
-* Security: Reset Settings and Experiments require activate_plugins. Debug options requests are limited to this site.
+= 2.9.0 =
+* Security: The open-notification parameter is restricted to a valid element ID and printed with wp_json_encode(), preventing reflected XSS in the FDP admin notices.
 
 
 *<a href="https://freesoul-deactivate-plugins.com/how-deactivate-plugins-on-specific-pages/change-log/">Complete Change Log</a>
