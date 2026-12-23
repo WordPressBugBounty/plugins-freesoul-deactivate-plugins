@@ -4,7 +4,7 @@ Contributors:      giuse
 Requires at least: 4.9
 Tested up to: 7.2
 Requires PHP:      7.4
-Stable tag:        2.9.0
+Stable tag:        2.9.1
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Tags:              cleanup, speed optimization, performance, debugging, dequeue
@@ -219,6 +219,9 @@ Info LLM page:
 
 
 == Changelog ==
+
+= 2.9.1 =
+* Security: FDP Ajax requests unload other plugins only on admin-ajax.php, only for FDP's own registered actions, and only when the current user can manage FDP. A wc-ajax value is no longer treated as an FDP action.
 
 = 2.9.0 =
 * Security: The open-notification parameter is restricted to a valid element ID and printed with wp_json_encode(), preventing reflected XSS in the FDP admin notices.

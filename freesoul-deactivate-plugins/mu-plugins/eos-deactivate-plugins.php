@@ -2,7 +2,7 @@
 /*
   Plugin Name: freesoul deactivate plugins [fdp]
   Description: mu-plugin automatically installed by freesoul deactivate plugins
-  Version: 2.9.0
+  Version: 2.9.1
   Plugin URI: https://freesoul-deactivate-plugins.com/
   Author: Jose Mortellaro
   Author URI: https://josemortellaro.com/
@@ -43,7 +43,7 @@ if( is_admin() && isset( $_REQUEST['action'] ) && in_array( sanitize_text_field(
 	return;
 }
 
-define( 'EOS_DP_MU_VERSION','2.9.0' );
+define( 'EOS_DP_MU_VERSION','2.9.1' );
 define( 'EOS_DP_MU_PLUGIN_DIR',untrailingslashit( dirname( __FILE__ ) ) );
 
 
@@ -2046,6 +2046,273 @@ function eos_dp_disabled_plugins_on_search_filter( $plugins ) {
 	return $plugins;
 }
 
+/**
+ * FDP Ajax actions that may keep only FDP loaded.
+ *
+ * @since 2.9.1
+ *
+ * @return array
+ */
+function eos_dp_fdp_ajax_actions(){
+	return array(
+		'eos_dp_save_settings',
+		'eos_dp_save_archives_settings',
+		'eos_dp_save_post_type_settings',
+		'eos_dp_save_url_settings',
+		'eos_dp_save_one_col_settings',
+		'eos_dp_save_admin_settings',
+		'eos_dp_one_place_save',
+		'eos_dp_save_integration_actions_settings',
+		'eos_dp_save_firing_order',
+		'eos_dp_preview',
+		'eos_dp_check_single_padlock',
+		'eos_dp_pro_auto_settings',
+		'eos_dp_auto_settings',
+		'eos_dp_pro_auto_settings_admin',
+		'eos_dp_debug_options',
+		'eos_dp_msg_never_again',
+		'eos_dp_create_plugin',
+		'eos_dp_install_plugin',
+		'eos_dp_import_plugins_list',
+		'eos_dp_export_plugins_list',
+		'eos_dp_pro_save_settings',
+		'eos_dp_save_addon_settings',
+		'eos_dp_code_profiler_save',
+		'eos_dp_code_profiler_results',
+		'eos_dp_generate_critical_css',
+		'eos_dp_check_license_status',
+		'eos_dp_dismiss_fatal_error_notice',
+		'eos_dp_dismiss_notice',
+		'eos_dp_move_option_to_filesystem',
+		'eos_dp_reset_fdp',
+		'eos_dp_filesystem_db',
+		'eos_dp_pro_paste_from_post_types',
+		'eos_dp_pro_record_ajax_action_start',
+		'eos_dp_pro_record_ajax_action_stop',
+		'eos_dp_pro_save_ajax_settings',
+		'eos_dp_pro_errors_check',
+		'eos_dp_pro_plugin_disabled_where',
+		'eos_dp_pro_save_plugins_settings',
+		'eos_dp_pro_save_admin_menu_order',
+		'eos_dp_pro_save_admin_top_bar',
+		'eos_dp_pro_refresh_admin_top_bar',
+		'eos_dp_pro_save_general_bloat_settings',
+		'eos_dp_pro_save_by_plugin_settings',
+		'eos_dp_pro_save_testing_settings',
+		'eos_dp_pro_gpsi_cron_run',
+		'eos_dp_pro_autosuggest_col',
+		'eos_dp_pro_check_whois',
+		'eos_dp_pro_preview_page_from_report',
+		'eos_dp_pro_gt_metrix_test',
+		'eos_dp_pro_gpsi_test',
+		'eos_dp_pro_remove_test',
+		'eos_dp_pro_save_report_table',
+		'eos_dp_pro_global_hooks_delete_row',
+		'eos_dp_pro_save_translation_urls',
+		'eos_dp_pro_save_hooks',
+		'eos_dp_pro_export_options',
+		'eos_dp_pro_save_clean_css',
+		'eos_dp_pro_preview_assets',
+		'eos_dp_pro_save_assets',
+		'eos_dp_pro_import_options',
+		'eos_dp_pro_hooks_recorder_start',
+		'eos_dp_pro_hooks_recorder_stop',
+		'eos_dp_pro_bulk_actions',
+		'eos_dp_pro_whois_option',
+		'eos_dp_pro_autoload',
+		'eos_dp_pro_get_file_size',
+		'eos_dp_pro_reset_assets',
+	);
+}
+
+/**
+ * Whether the request action is one of FDP's registered Ajax actions.
+ *
+ * @param string $action Action name.
+ * @since 2.9.1
+ *
+ * @return bool
+ */
+function eos_dp_is_fdp_ajax_action( $action ){
+	return is_string( $action ) && '' !== $action && in_array( $action,eos_dp_fdp_ajax_actions(),true );
+}
+
+/**
+ * Salt used to validate the logged-in cookie before pluggable.php is loaded.
+ *
+ * @since 2.9.1
+ *
+ * @return string
+ */
+function eos_dp_logged_in_salt(){
+	if( function_exists( 'wp_salt' ) ){
+		return (string) wp_salt( 'logged_in' );
+	}
+	$key = defined( 'LOGGED_IN_KEY' ) ? (string) LOGGED_IN_KEY : '';
+	$salt = defined( 'LOGGED_IN_SALT' ) ? (string) LOGGED_IN_SALT : '';
+	if( '' !== $key && '' !== $salt && 'put your unique phrase here' !== $key && 'put your unique phrase here' !== $salt ){
+		return (string) apply_filters( 'salt',$key.$salt,'logged_in' );
+	}
+	$opt_key = get_site_option( 'logged_in_key' );
+	$opt_salt = get_site_option( 'logged_in_salt' );
+	if( $opt_key && $opt_salt ){
+		return (string) apply_filters( 'salt',$opt_key.$opt_salt,'logged_in' );
+	}
+	return '';
+}
+
+/**
+ * Return the logged-in cookie value, even before cookie constants exist.
+ *
+ * @since 2.9.1
+ *
+ * @return string
+ */
+function eos_dp_early_logged_in_cookie(){
+	if( defined( 'LOGGED_IN_COOKIE' ) && ! empty( $_COOKIE[LOGGED_IN_COOKIE] ) ){
+		return wp_unslash( $_COOKIE[LOGGED_IN_COOKIE] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	}
+	if( isset( $_COOKIE ) && is_array( $_COOKIE ) ){
+		foreach( $_COOKIE as $name => $value ){ // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if( is_string( $name ) && 0 === strpos( $name,'wordpress_logged_in_' ) && ! empty( $value ) ){
+				return wp_unslash( $value ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			}
+		}
+	}
+	return '';
+}
+
+/**
+ * Validate the logged-in cookie and return the user row.
+ *
+ * Runs while plugins are loading, before wp_validate_auth_cookie() exists.
+ *
+ * @since 2.9.1
+ *
+ * @return object|false
+ */
+function eos_dp_early_logged_in_user(){
+	if( function_exists( 'wp_validate_auth_cookie' ) && function_exists( 'get_userdata' ) ){
+		$user_id = wp_validate_auth_cookie( '', 'logged_in' );
+		if( ! $user_id ){
+			return false;
+		}
+		$user = get_userdata( $user_id );
+		return ( $user && is_object( $user ) ) ? $user : false;
+	}
+	$cookie = eos_dp_early_logged_in_cookie();
+	if( '' === $cookie ){
+		return false;
+	}
+	$cookie_elements = explode( '|',$cookie );
+	if( 4 !== count( $cookie_elements ) ){
+		return false;
+	}
+	$username = $cookie_elements[0];
+	$expiration = $cookie_elements[1];
+	$token = $cookie_elements[2];
+	$hmac = $cookie_elements[3];
+	$expired = (int) $expiration;
+	if( wp_doing_ajax() || ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'] ) ){
+		$expired += HOUR_IN_SECONDS;
+	}
+	if( $expired < time() || '' === $username || '' === $token || '' === $hmac ){
+		return false;
+	}
+	$logged_in_salt = eos_dp_logged_in_salt();
+	if( '' === $logged_in_salt ){
+		return false;
+	}
+	global $wpdb;
+	$user = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->prepare(
+			"SELECT ID, user_login, user_pass FROM $wpdb->users WHERE user_login = %s LIMIT 1",
+			$username
+		)
+	);
+	if( ! $user || ! is_object( $user ) || empty( $user->ID ) || empty( $user->user_pass ) ){
+		return false;
+	}
+	if( 0 === strpos( $user->user_pass,'$P$' ) || 0 === strpos( $user->user_pass,'$2y$' ) ){
+		$pass_frag = substr( $user->user_pass,8,4 );
+	}
+	else{
+		$pass_frag = substr( $user->user_pass,-4 );
+	}
+	$key = hash_hmac( 'md5',$username.'|'.$pass_frag.'|'.$expiration.'|'.$token,$logged_in_salt );
+	$hash = hash_hmac( 'sha256',$username.'|'.$expiration.'|'.$token,$key );
+	if( ! is_string( $hmac ) || strlen( $hash ) !== strlen( $hmac ) || ! hash_equals( $hash,$hmac ) ){
+		return false;
+	}
+	if( class_exists( 'WP_Session_Tokens' ) ){
+		$manager = WP_Session_Tokens::get_instance( (int) $user->ID );
+		if( ! $manager->verify( $token ) ){
+			return false;
+		}
+	}
+	return $user;
+}
+
+/**
+ * Whether a user ID has a capability, without current_user_can().
+ *
+ * @param int    $user_id User ID.
+ * @param string $cap     Capability.
+ * @param string $login   User login, used for the multisite super admin check.
+ * @since 2.9.1
+ *
+ * @return bool
+ */
+function eos_dp_early_user_has_cap( $user_id,$cap,$login = '' ){
+	$user_id = absint( $user_id );
+	$cap = sanitize_key( $cap );
+	if( ! $user_id || '' === $cap ){
+		return false;
+	}
+	if( is_multisite() && '' !== $login ){
+		$super_admins = get_site_option( 'site_admins',array() );
+		if( is_array( $super_admins ) && in_array( $login,$super_admins,true ) ){
+			return true;
+		}
+	}
+	global $wpdb;
+	$user_caps = get_user_meta( $user_id,$wpdb->get_blog_prefix().'capabilities',true );
+	if( ! is_array( $user_caps ) ){
+		$user_caps = array();
+	}
+	$allcaps = array();
+	$roles = eos_dp_get_option( $wpdb->get_blog_prefix().'user_roles' );
+	if( is_array( $roles ) ){
+		foreach( $user_caps as $role => $enabled ){
+			if( $enabled && isset( $roles[$role]['capabilities'] ) && is_array( $roles[$role]['capabilities'] ) ){
+				$allcaps = array_merge( $allcaps,$roles[$role]['capabilities'] );
+			}
+		}
+	}
+	$allcaps = array_merge( $allcaps,$user_caps );
+	return ! empty( $allcaps[$cap] );
+}
+
+/**
+ * Whether the current user may run FDP Ajax that unloads other plugins.
+ *
+ * @since 2.9.1
+ *
+ * @return bool
+ */
+function eos_dp_current_user_can_use_fdp_ajax(){
+	// current_user_can() exists before pluggable.php, but wp_get_current_user() does not.
+	if( function_exists( 'wp_get_current_user' ) && function_exists( 'current_user_can' ) ){
+		return current_user_can( 'activate_plugins' ) || current_user_can( 'fdp_plugins_viewer' ) || current_user_can( 'manage_options' );
+	}
+	$user = eos_dp_early_logged_in_user();
+	if( ! $user || empty( $user->ID ) ){
+		return false;
+	}
+	$login = isset( $user->user_login ) ? $user->user_login : '';
+	return eos_dp_early_user_has_cap( $user->ID,'activate_plugins',$login ) || eos_dp_early_user_has_cap( $user->ID,'fdp_plugins_viewer',$login ) || eos_dp_early_user_has_cap( $user->ID,'manage_options',$login );
+}
+
 if( wp_doing_ajax() || isset( $_REQUEST['wc-ajax'] ) ){
 	$action = false;
 	if( isset( $_REQUEST['action'] ) ){
@@ -2054,7 +2321,7 @@ if( wp_doing_ajax() || isset( $_REQUEST['wc-ajax'] ) ){
 	elseif( isset( $_REQUEST['wc-ajax'] ) ){
 		$action = sanitize_text_field( wp_unslash( $_REQUEST['wc-ajax'] ) );
 	}
-	if( $action && false !== strpos( $action,'eos_dp_' ) ){
+	if( wp_doing_ajax() && eos_dp_is_fdp_ajax_action( $action ) ){
 		add_action( 'muplugins_loaded',function() {
 			/**
 			 * Let FDP alone during its Ajax requests.
@@ -2064,7 +2331,11 @@ if( wp_doing_ajax() || isset( $_REQUEST['wc-ajax'] ) ){
 			 */
 			eos_dp_filter_active_plugins(  'eos_dp_only_fdp',0 );
 		} );
-		add_action( 'plugins_loaded','eos_dp_replace_theme',99 );
+		add_action( 'plugins_loaded',function() {
+			if( eos_dp_current_user_can_use_fdp_ajax() ){
+				eos_dp_replace_theme();
+			}
+		},99 );
 		return;
 	}
 	else{
@@ -2116,6 +2387,9 @@ if( wp_doing_ajax() || isset( $_REQUEST['wc-ajax'] ) ){
  *
  */
 function eos_dp_only_fdp( $plugins ){
+	if( ! eos_dp_current_user_can_use_fdp_ajax() ){
+		return $plugins;
+	}
 	$fdp_plugins = array();
 	if( isset( $GLOBALS['fdp_all_plugins'] ) && is_array( $GLOBALS['fdp_all_plugins'] ) ){
 		if( in_array( 'freesoul-deactivate-plugins/freesoul-deactivate-plugins.php',$GLOBALS['fdp_all_plugins'] ) ){
@@ -2151,7 +2425,7 @@ function eos_dp_disabled_plugins_on_ajax_filter( $plugins ) {
 		$plugins = apply_filters( 'fdp_ajax_plugins',$plugins );
 		$disabled_on_ajax = eos_dp_disabled_plugins_on_ajax();
 		if( is_array( $plugins ) && $disabled_on_ajax ){
-			if( isset( $_REQUEST['action'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ),'eos_dp_' ) ){
+			if( isset( $_REQUEST['action'] ) && eos_dp_is_fdp_ajax_action( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) ) ){
 				if( in_array( 'freesoul-deactivate-plugins/freesoul-deactivate-plugins.php',$disabled_on_ajax ) ){
 					unset( $disabled_on_ajax[array_search( 'freesoul-deactivate-plugins/freesoul-deactivate-plugins.php',$disabled_on_ajax )] );
 				}

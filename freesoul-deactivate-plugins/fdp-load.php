@@ -25,7 +25,7 @@ if ( is_admin() ) {
 	// Filter translation files.
 	require_once EOS_DP_PLUGIN_DIR . '/admin/eos-dp-helper.php';
 	require_once EOS_DP_PLUGIN_DIR . '/admin/fdp-admin-base.php';
-	if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && false !== strpos( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ), 'eos_dp' ) ) {
+	if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && 0 === strpos( sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ), 'eos_dp_' ) ) {
 		require EOS_DP_PLUGIN_DIR . '/admin/eos-dp-ajax.php'; // file including the code for ajax requests.
 	} else {
 		require EOS_DP_PLUGIN_DIR . '/admin/fdp-admin.php'; // file including the code for admin.
